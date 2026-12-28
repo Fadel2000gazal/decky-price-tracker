@@ -1,0 +1,209 @@
+  // ---------- Options ----------
+  const COUNTRIES = {
+    SA: 'Saudi Arabia', AE: 'United Arab Emirates', KW: 'Kuwait', QA: 'Qatar', BH: 'Bahrain', OM: 'Oman',
+    AR: 'Argentina', AU: 'Australia', AT: 'Austria', BE: 'Belgium', BR: 'Brazil', CA: 'Canada', CL: 'Chile',
+    CN: 'China', CO: 'Colombia', CZ: 'Czechia', DK: 'Denmark', EG: 'Egypt', FI: 'Finland', FR: 'France',
+    DE: 'Germany', GR: 'Greece', HK: 'Hong Kong', HU: 'Hungary', IN: 'India', ID: 'Indonesia', IE: 'Ireland',
+    IL: 'Israel', IT: 'Italy', JP: 'Japan', JO: 'Jordan', KZ: 'Kazakhstan', MY: 'Malaysia', MX: 'Mexico',
+    MA: 'Morocco', NL: 'Netherlands', NZ: 'New Zealand', NO: 'Norway', PE: 'Peru', PH: 'Philippines',
+    PL: 'Poland', PT: 'Portugal', RO: 'Romania', SG: 'Singapore', ZA: 'South Africa', KR: 'South Korea',
+    ES: 'Spain', SE: 'Sweden', CH: 'Switzerland', TW: 'Taiwan', TH: 'Thailand', TR: 'Turkey', UA: 'Ukraine',
+    GB: 'United Kingdom', US: 'United States', UY: 'Uruguay', VN: 'Vietnam'
+  };
+  // Steam's price region for each country. Everything not listed pays in euros.
+  const REGIONS = {
+    SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', BH: 'USD_MENA', OM: 'USD_MENA', EG: 'USD_MENA', JO: 'USD_MENA', MA: 'USD_MENA', TR: 'USD_MENA',
+    AR: 'USD_LATAM', AU: 'AUD', BR: 'BRL', CA: 'CAD', CL: 'CLP', CN: 'CNY', CO: 'COP', HK: 'HKD', IN: 'INR', ID: 'IDR', IL: 'ILS', JP: 'JPY',
+    KZ: 'KZT', MY: 'MYR', MX: 'MXN', NZ: 'NZD', NO: 'NOK', PE: 'PEN', PH: 'PHP', PL: 'PLN', SG: 'SGD', ZA: 'ZAR', KR: 'KRW', CH: 'CHF',
+    TW: 'TWD', TH: 'THB', UA: 'UAH', GB: 'GBP', US: 'USD', UY: 'UYU', VN: 'VND'
+  };
+  const region = (country) => REGIONS[country] || 'EUR';
+  const RANGES = [['6M', 183], ['1Y', 365.25], ['2Y', 730.5], ['3Y', 1095.75], ['All', 0]];
+  const DEFAULTS = {
+    enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
+    showGraph: true, showList: true, showEditions: true, showSteamDb: true, daily: false,
+    siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
+    linkItad: false, linkGg: false, proton: 'desktop', linkWiki: false
+  };
+  const DAY = 864e5;
+  // Website buttons. "all" means it also works for packages and bundles.
+  const LINKS = [
+    { on: 'showSteamDb', name: 'SteamDB', text: 'Full history on SteamDB', all: true, url: (k) => `https://steamdb.info/${k}/` },
+    { on: 'linkItad', name: 'IsThereAnyDeal', all: true, url: (k) => `https://isthereanydeal.com/steam/${k}/` },
+    { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` },
+    { on: 'proton', name: 'ProtonDB', url: (k) => `https://www.protondb.com/${k}` },
+    { on: 'linkWiki', name: 'PCGamingWiki', url: (k) => `https://www.pcgamingwiki.com/api/appid.php?appid=${k.slice(4)}` }
+  ];
+  // Steam's big sales, from Valve's own calendar (they start and end at 10:00 Pacific time).
+  const BIG_SALES = [
+    ['Autumn Sale', '2026-10-01T17:00Z', '2026-10-08T17:00Z'], ['Winter Sale', '2026-12-17T18:00Z', '2027-01-04T18:00Z'],
+    ['Spring Sale', '2027-03-18T17:00Z', '2027-03-25T17:00Z'], ['Summer Sale', '2027-06-24T17:00Z', '2027-07-08T17:00Z']
+  ].map(([name, a, b]) => ({ name, start: Date.parse(a), end: Date.parse(b) }));
+
+  // ---------- Prices to report (no network here, so it can be tested alone) ----------
+  // One clean list: a new entry only when the price or the discount really changed.
+  function mergePoints(archive, seen, now, time) {
+    const all = [...archive.map((p) => ({ ...p, daily: true })), ...seen.filter((p) => p.t < time)].sort((a, b) => a.t - b.t);
+    all.push({ ...now, t: time, daily: archive.length > 0 });
+    const out = [];
+    for (const p of all) {
+      let prev = out[out.length - 1];
+      // Steam told us when that sale ends, so a later look can not stretch it.
+      if (prev && prev.cut && prev.end && prev.regular && p.t > prev.end + 36e5) {
+        out.push({ t: prev.end, price: prev.regular, regular: prev.regular, cut: 0, last: prev.end, daily: p.daily });
+        prev = out[out.length - 1];
+      }
+      if (prev && prev.cut === p.cut && Math.abs(prev.price - p.price) < 0.005) {
+        prev.last = Math.max(prev.last || prev.t, p.last || p.t);
+        if (p.end) prev.end = p.end;
+        if (p.kind) prev.kind = p.kind;
+      } else {
+        // Nobody looked for a while before this one, so its real start is earlier.
+        const gap = !prev || (!p.daily && p.t - (prev.last || prev.t) > 2 * DAY);
+        out.push({ ...p, last: p.last || p.t, late: !!gap });
+      }
+    }
+    return out;
+  }
+
+  function saleName(p, end) {
+    const kind = String(p.kind || '').toLowerCase();
+    const big = BIG_SALES.find((s) => p.t >= s.start - DAY / 2 && p.t < s.end && (!end || end <= s.end + 1.5 * DAY));
+    if (big) return big.name;
+    if (kind.includes('midweek')) return 'Midweek deal';
+    if (kind.includes('weekend')) return 'Weekend deal';
+    if (kind.includes('daily')) return 'Daily deal';
+    if (!p.late && end) {
+      const days = (end - p.t) / DAY, day = new Date(p.t).getUTCDay();
+      if (days <= 1.6) return 'Daily deal';
+      if (days <= 5 && (day === 4 || day === 5)) return 'Weekend deal';
+      if (days <= 4 && (day === 1 || day === 2)) return 'Midweek deal';
+    }
+    return 'Special deal';
+  }
+
+  // Writes prices the way Steam does for this country, copied from one of Steam's own price texts.
+  function moneyWriter(sample) {
+    const m = /\d(?:[\d.,'\s\u00a0]*\d)?/.exec(sample || '');
+    if (!m) return (n) => n.toFixed(2);
+    const cents = /([.,])\d\d$/.exec(m[0]);
+    const mark = cents ? cents[1] : '.';
+    return (n) => sample.slice(0, m.index) + n.toFixed(cents ? 2 : 0).replace('.', mark) + sample.slice(m.index + m[0].length);
+  }
+
+  const dateWriter = (format) => (t) => {
+    const d = new Date(t), two = (n) => String(n).padStart(2, '0'), D = two(d.getDate()), M = two(d.getMonth() + 1), Y = d.getFullYear();
+    return format === 'MDY' ? `${M}/${D}/${Y}` : format === 'YMD' ? `${Y}-${M}-${D}` : `${D}/${M}/${Y}`;
+  };
+
+  function makeReport(key, item, archive, seen, s, time) {
+    const base = { key, position: s.position };
+    const best = item && item.success === 1 ? item.best_purchase_option : null;
+    if (!best || !(+best.final_price_in_cents > 0)) {
+      const place = COUNTRIES[s.country] || s.country;
+      return { ...base, message: item?.is_free || (best && +best.final_price_in_cents === 0) ? 'Free on Steam.' : `Steam shows no price for this in ${place}.` };
+    }
+    const now = readOption(best);
+    const points = mergePoints(archive || [], seen, now, time);
+    const current = points[points.length - 1];
+    const first = points[0].t;
+    const money = moneyWriter(best.formatted_final_price);
+    const date = dateWriter(s.dateFormat);
+    const withCut = (p) => money(p.price) + (p.cut ? ` (-${p.cut}%)` : '');
+    const until = (i) => points[i + 1]?.t || null;
+
+    // "All-time" is only true when prices were saved since the release day.
+    const released = (item.release?.steam_release_date || 0) * 1000;
+    const whole = released > 0 && first <= released + 2 * DAY;
+    const age = time - first;
+    const since = date(first);
+    const past = points.slice(0, -1);
+    const lowest = (list) => list.reduce((a, b) => (!a || b.price <= a.price ? b : a), null);
+    const low = lowest(past);
+    const same = (a, b) => Math.abs(a - b) < 0.005;
+    const recent = (years) => {
+      const from = time - years * 365.25 * DAY;
+      const p = lowest(past.filter((_, i) => until(i) > from));
+      return first <= from && (!p || now.price <= p.price + 0.005);
+    };
+    const BLUE = '#1a7fd4', SKY = '#0f8fb8', GREEN = '#4c8a22', PURPLE = '#8a4fd8', GREY = '#4d5b70';
+    let badge;
+    if (!low) {
+      const today = time - first < DAY;
+      badge = now.cut ? { text: today ? 'On sale, first price saved' : whole ? 'All-time low' : `Lowest since ${since}`, color: today ? GREY : GREEN }
+        : { text: today ? 'First price saved today' : whole ? 'Never been on sale' : `No sale since ${since}`, color: GREY };
+    } else if (now.price < low.price - 0.005) {
+      const rare = time - low.t > 1.5 * 365 * DAY || now.price <= low.price / 2;
+      badge = whole ? { text: rare ? 'New historical low, rare' : 'New historical low', color: rare ? SKY : BLUE } : { text: `New low since ${since}`, color: BLUE };
+    } else if (same(now.price, low.price) && now.cut) badge = { text: whole ? 'Matches all-time low' : `Matches low since ${since}`, color: GREEN };
+    else if (now.cut && recent(2)) badge = { text: 'Current 2-year low', color: PURPLE };
+    else if (now.cut && recent(1)) badge = { text: 'Current 1-year low', color: PURPLE };
+    else if (now.price > low.price + 0.005) badge = { text: `Low was ${money(low.price)}${low.cut ? ` at -${low.cut}%` : ''}`, color: GREY };
+    else badge = { text: whole ? 'Never been on sale' : `No sale since ${since}`, color: GREY };
+
+    const sales = [];
+    points.forEach((p, i) => {
+      if (!p.cut) return;
+      const live = i === points.length - 1;
+      const end = live ? null : until(i);
+      sales.push({ p, live, end, name: saleName(p, end || p.end), days: Math.max(1, Math.round(((end || time) - p.t) / DAY)) });
+    });
+    const bottom = Math.min(...points.map((p) => p.price));
+    const plural = (n, late) => `${n}${late ? '+' : ''} day${n === 1 && !late ? '' : 's'}`;
+    const facts = [];
+    const lowAll = low && low.price <= now.price + 0.005 ? low : current;
+    if (low || now.cut) facts.push([whole ? 'All-time low' : 'Low since ' + since, lowAll === current ? `${money(now.price)}, today` : `${money(lowAll.price)}, ${date(lowAll.t)}`]);
+    const live = sales.find((x) => x.live);
+    if (live && now.end) facts.push([(live.name === 'Special deal' ? 'Sale' : live.name) + ' ends', date(now.end)]);
+    const before = sales.filter((x) => !x.live).pop();
+    if (before) facts.push([live ? 'Sale before this' : 'Last sale', `${withCut(before.p)}, ${date(before.p.t)}`]);
+    else if (now.cut && now.regular) facts.push(['Full price', money(now.regular)]);
+    const next = BIG_SALES.find((x) => x.start > time);
+    if (next) facts.push(['Next big sale', `${next.name}, ${date(next.start)}`]);
+    const runs = sales.filter((x, i) => !i || sales[i - 1].end !== x.p.t).length;
+    if (runs >= 3 && age > 180 * DAY) {
+      const months = Math.max(1, Math.round(age / DAY / 30.4 / runs));
+      facts.push(['Goes on sale', months === 1 ? 'about every month' : `about every ${months} months`]);
+    }
+
+    const title = (p, i) => {
+      if (p.cut) return saleName(p, until(i) || p.end);
+      const prev = points[i - 1];
+      return !prev ? 'Full price' : prev.cut ? 'Sale over' : p.price > prev.price ? 'Price went up' : 'Price went down';
+    };
+    const when = (p, i) => {
+      const end = until(i), from = (p.late ? 'by ' : '') + date(p.t);
+      if (!end) return p.cut && p.end ? `${from} to ${date(p.end)}` : `Since ${date(p.t)}`;
+      return `${from} to ${date(end)}, ${plural(Math.max(1, Math.round((end - p.t) / DAY)), p.late)}`;
+    };
+    const editions = [];
+    for (const o of (s.showEditions && item.purchase_options) || []) {
+      const id = o.packageid ? 'sub/' + o.packageid : 'bundle/' + o.bundleid;
+      if (id === key || (o.packageid && o.packageid === best.packageid) || (o.bundleid && o.bundleid === best.bundleid) || !o.formatted_final_price) continue;
+      let name = o.purchase_option_name || '';
+      if (item.type !== 4 && item.name && name.startsWith(item.name + ' ')) name = name.slice(item.name.length).replace(/^[\s:–-]+/, '');
+      editions.push({ name: name || 'Other version', price: o.formatted_final_price + (o.discount_pct ? ` (-${o.discount_pct}%)` : '') });
+    }
+    return {
+      ...base, now: best.formatted_final_price, cut: now.cut, badge, facts, end: time, range: s.span, rows: s.rows, monthFirst: s.dateFormat === 'MDY',
+      showGraph: s.showGraph, showList: s.showList, others: editions.slice(0, 3),
+      points: points.map((p, i) => ({ t: p.t, price: p.price, cut: p.cut, name: title(p, i), text: withCut(p), when: when(p, i) })),
+      sales: sales.reverse().map((x) => ({
+        end: x.end || time, low: same(x.p.price, bottom),
+        cells: [x.name, (x.p.late ? 'by ' : '') + date(x.p.t), x.live ? 'now' : plural(x.days, x.p.late), withCut(x.p)]
+      })),
+      tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
+      links: LINKS.filter((l) => s[l.on] && s[l.on] !== 'off' && (l.all || key.startsWith('app/'))).map((l) => ({ text: l.text || l.name, url: l.url(key), main: l.name === 'SteamDB', proton: l.name === 'ProtonDB' })),
+      sites: s.siteShark || s.siteGg || s.siteItad,
+      note: (archive ? 'Past prices: Open-SteamDB. Price now: Steam.' : 'Prices from Steam, saved each time you open this page.') + (whole ? '' : ` History starts ${since}.`)
+    };
+  }
+
+  function readOption(o) {
+    const cut = o.discount_pct || 0, price = +o.final_price_in_cents / 100;
+    const ends = (o.active_discounts || []).map((d) => d.discount_end_date).filter((n) => n > 0);
+    return {
+      price, cut, regular: o.original_price_in_cents ? +o.original_price_in_cents / 100 : price,
+      end: cut && ends.length ? Math.min(...ends) * 1000 : null, kind: cut ? o.active_discounts?.[0]?.discount_description || null : null
+    };
+  }
