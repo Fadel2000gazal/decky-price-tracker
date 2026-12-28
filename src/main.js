@@ -324,7 +324,9 @@
         toggle('siteItad', 'IsThereAnyDeal', 'Many stores. Needs a key.'),
         s.siteItad && row(h(KeyField, { name: 'itadKey', label: 'IsThereAnyDeal key', description: 'New keys may be paused.', value: s.itadKey }), 'itadKey')),
       h(DFL.PanelSection, { title: 'Saving prices' },
-        toggle('daily', 'Check opened pages daily', 'Saves the price of DLC and packages you opened before, once a day. Very light.')));
+        toggle('daily', 'Check opened pages daily', 'Saves the price of DLC and packages you opened before, once a day. Very light.')),
+      DFL.Field && h(DFL.PanelSection, { title: 'Vibe coded' },
+        row(h(DFL.Field, { focusable: true, label: 'Made with AI by a complete beginner', description: 'An AI (Claude) wrote all the code. Expect mistakes. Free and open source, so anyone can use it or make it better: github.com/Fadel2000gazal/price-check' }), 'vibe')));
   }
 
   return (serverApi) => {
