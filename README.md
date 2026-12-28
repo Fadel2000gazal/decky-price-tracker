@@ -63,7 +63,7 @@ Ways to help, big or small:
 - **Have a Steam Deck?** Try it and tell me what breaks.
 
 ## Did the AI use your code?
-AI learns from other people's code, and I can't always tell where something came from. If the AI used your code here and you don't like it, please open an issue. **I will definitely stop the project.**
+AI learns from other people's code, and I can't always tell where something came from. If the AI used your code here and you don't like it, **just message me (open an issue) and I will take the project down or archive it.**
 
 I vibe code a lot, but I'm trying to learn. I only post things that fix an inconvenience I had myself.
 
