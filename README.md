@@ -8,17 +8,25 @@
 > **If you're a real developer, please make this better.** Fix it, rewrite it, or build your own version from it. I'd be happy to see that.
 
 ## Why I made it
-The price plugin I used on my Steam Deck didn't show Saudi prices. I wanted Steam's own price history in my currency, so I tried to make it myself.
+The price plugin I used on my Steam Deck didn't show prices for my store region. I wanted Steam's own price history in my currency, so I tried to make it myself.
 
 **Early version.** So far it has only been used on my own Steam Deck. It is not in the Decky store.
 
 A Decky Loader plugin for the Steam Deck. It shows Steam's own price history for your country on store pages: games, DLC, packages and bundles.
 
 ## How to install
-You need [Decky Loader](https://decky.xyz).
-1. On the Deck, open [Releases](https://github.com/Fadel2000gazal/price-check/releases) and download `PriceCheck.zip`. Don't unzip it.
-2. In Decky's settings, turn on **Developer mode**.
-3. Open the **Developer** tab, choose **Install Plugin from ZIP File** and pick the file.
+You need [Decky Loader](https://decky.xyz). In Decky's settings, turn on **Developer mode** first.
+
+**Easy way:** open the **Developer** tab, paste this into **Install Plugin from URL** and confirm:
+
+```text
+https://github.com/Fadel2000gazal/price-check/releases/latest/download/PriceCheck.zip
+```
+
+**With [Decky Direct Updater](https://github.com/nukeador/deckyup):** press its search icon, type `Fadel2000gazal/price-check` and choose **Install**.
+
+## How to update
+Decky Direct Updater finds new versions by itself and shows an **Update** button. Without it, install from the same address again. Your settings stay.
 
 ## What the box shows
 - Today's price, when the sale ends, the lowest saved price, the sale before this one and the next big Steam sale.
@@ -54,11 +62,16 @@ Ways to help, big or small:
 - **Want to take it further?** Fork it and make your own version.
 - **Have a Steam Deck?** Try it and tell me what breaks.
 
+## Did the AI use your code?
+AI learns from other people's code, and I can't always tell where something came from. If the AI used your code here and you don't like it, please open an issue. **I will definitely stop the project.**
+
+I vibe code a lot, but I'm trying to learn. I only post things that fix an inconvenience I had myself.
+
 ## Who made this
 - **Code: 100% Claude**, an AI made by Anthropic (except brotli.js, see below). Claude also wrote this page.
-- **Fadel:** the idea, the decisions and trying it on a real Steam Deck.
+- **Me:** the idea, the decisions and trying it on a real Steam Deck.
 
-GitHub shows Fadel's name on the files because they were uploaded from his account.
+GitHub shows my account on the files because they were uploaded from it.
 
 ## Changing the code
 The parts are in `src`. Run `sh src/build.sh` to join them into `dist/index.js`.

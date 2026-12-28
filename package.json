@@ -1,8 +1,12 @@
 {
   "name": "price-check",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Shows Steam's own price history in your country, with past sales, on game, DLC and package pages. Vibe coded: written with AI.",
-  "author": "Fadel",
+  "author": "Fadel2000gazal",
   "main": "dist/index.js",
-  "private": true
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Fadel2000gazal/price-check"
+  }
 }
