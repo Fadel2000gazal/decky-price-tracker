@@ -1,4 +1,6 @@
   // ---------- Where prices come from ----------
+  const VERSION = '0.4.2'; // the same as in package.json; build.sh checks it
+  const GITHUB = 'https://github.com/Fadel2000gazal/price-check';
   let api;
   let settings = { ...DEFAULTS };
   const cache = new Map();
@@ -295,6 +297,10 @@
     React.useEffect(() => { listeners.add(set); set(settings); return () => { listeners.delete(set); }; }, []);
     const row = (child, k) => h(DFL.PanelSectionRow, { key: k }, child);
     const toggle = (name, label, description) => row(h(DFL.ToggleField, { label, description, checked: !!s[name], onChange: (v) => save({ [name]: v }) }), name);
+    const link = (text, url) => row(h(DFL.ButtonItem, { layout: 'below', onClick: () => {
+      DFL.Navigation?.CloseSideMenus?.();
+      DFL.Navigation?.NavigateToExternalWeb?.(url);
+    } }, text), text);
     const pick = (name, label, options, description) => row(h(DFL.DropdownItem, {
       label, description, selectedOption: s[name], rgOptions: options.map(([data, text]) => ({ data, label: text })), onChange: (x) => save({ [name]: x.data })
     }), name);
@@ -325,8 +331,15 @@
         s.siteItad && row(h(KeyField, { name: 'itadKey', label: 'IsThereAnyDeal key', description: 'New keys may be paused.', value: s.itadKey }), 'itadKey')),
       h(DFL.PanelSection, { title: 'Saving prices' },
         toggle('daily', 'Check opened pages daily', 'Saves the price of DLC and packages you opened before, once a day. Very light.')),
-      DFL.Field && h(DFL.PanelSection, { title: 'Vibe coded' },
-        row(h(DFL.Field, { focusable: true, label: 'Made with AI by a complete beginner', description: 'An AI (Claude) wrote all the code. Expect mistakes. Free and open source, so anyone can use it or make it better: github.com/Fadel2000gazal/price-check' }), 'vibe')));
+      h(DFL.PanelSection, { title: 'About' },
+        row(h('div', { style: { background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, padding: '12px 14px', fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 } },
+            h('b', { style: { fontSize: 16, color: '#fff' } }, 'Price Check'), h('span', { style: { opacity: .75 } }, 'Version ' + VERSION)),
+          h('div', null, 'By Fadel2000gazal. Free and open source.'),
+          h('div', { style: { marginTop: 6, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code, because I am a complete beginner. Expect mistakes. Anyone can use it or make it better.')), 'about'),
+        link('GitHub page', GITHUB),
+        link('Report a problem', GITHUB + '/issues'),
+        link('What is new', GITHUB + '/releases')));
   }
 
   return (serverApi) => {
