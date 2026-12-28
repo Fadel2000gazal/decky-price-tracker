@@ -1,0 +1,8 @@
+{
+  "name": "price-check",
+  "version": "0.4.0",
+  "description": "Shows Steam's own price history in your country, with past sales, on game, DLC and package pages. Vibe coded: written with AI.",
+  "author": "Fadel",
+  "main": "dist/index.js",
+  "private": true
+}

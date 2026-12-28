@@ -1,0 +1,14 @@
+{
+  "name": "Price Check",
+  "author": "Fadel",
+  "flags": [],
+  "publish": {
+    "tags": [
+      "store",
+      "prices",
+      "deals"
+    ],
+    "description": "Shows Steam's own price history in your country, with past sales, on game, DLC and package pages. Vibe coded: written with AI.",
+    "image": ""
+  }
+}
