@@ -54,6 +54,12 @@ Ways to help, big or small:
 - **Want to take it further?** Fork it and make your own version.
 - **Have a Steam Deck?** Try it and tell me what breaks.
 
+## Who made this
+- **Code: 100% Claude**, an AI made by Anthropic (except brotli.js, see below). Claude also wrote this page.
+- **Fadel:** the idea, the decisions and trying it on a real Steam Deck.
+
+GitHub shows Fadel's name on the files because they were uploaded from his account.
+
 ## Changing the code
 The parts are in `src`. Run `sh src/build.sh` to join them into `dist/index.js`.
 The code is vibe coded (written by AI) and under the MIT License. The one part that isn't is brotli.js 2.2.0 by Devon Govett (also MIT License), which is included.
