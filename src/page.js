@@ -79,6 +79,8 @@
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
 
+    if (r.top) body.append(make('div', 'pc-top', r.top));
+
     // Left: verdict, price, facts
     const main = make('div', 'pc-main');
     const left = make('div', 'pc-left');
@@ -270,7 +272,7 @@
       sales.replaceChildren();
       if (!list.length) { sales.append(make('p', 'pc-msg', 'No sales saved yet.')); return; }
       const table = make('table'), top = make('tr');
-      ['Sale', 'Started', 'Lasted', 'Price'].forEach((c) => top.append(make('th', '', c)));
+      ['Sale', 'Start', 'End', 'Price'].forEach((c) => top.append(make('th', '', c)));
       table.append(top);
       list.slice(0, r.rows).forEach((s) => {
         const tr = make('tr', s.low ? 'pc-green' : '');
@@ -302,7 +304,7 @@
     const foot = make('div', 'pc-foot');
     const other = make('div', 'pc-other');
     if (r.others.length) {
-      other.append(make('span', 'pc-dim', 'Other versions'));
+      other.append(make('span', 'pc-dim', 'Other editions'));
       r.others.forEach((o) => {
         const s = make('span', '', o.name + ' ');
         s.append(make('b', '', o.price));
@@ -329,7 +331,11 @@
   function fillRequest(email) {
     const form = document.querySelector('form.ask');
     if (!form) return 'done';
-    if (form.dataset.pricecheck) return form.dataset.mail ? 'mail:' + form.dataset.mail : 'done';
+    if (form.dataset.pricecheck) {
+      const type = form.dataset.type;
+      delete form.dataset.type;
+      return type ? type : form.dataset.mail ? 'mail:' + form.dataset.mail : 'done';
+    }
     const rest = form.querySelector('.rest'), send = form.querySelector('.go'), mail = form.elements.email;
     const player = form.querySelector('.picks button[value="player"]');
     if (!rest || !send || !mail || !player) return 'changed';
@@ -341,11 +347,14 @@
       mail.dispatchEvent(new Event('input', { bubbles: true }));
     }
     // The email the user sends is remembered on the Deck, so the next request needs no typing.
-    form.addEventListener('submit', () => { if (mail.value.trim() && mail.checkValidity()) form.dataset.mail = mail.value.trim(); });
-    const next = mail.value ? send : mail;
-    next.scrollIntoView({ block: 'center' });
-    next.focus();
-    return 'filled';
+    form.addEventListener('submit', () => { if (mail.value.trim() && mail.checkValidity()) { form.dataset.mail = mail.value.trim(); form.dataset.type = 'sent'; } });
+    // Pressing the box again opens the Steam keyboard again.
+    mail.addEventListener('click', () => { form.dataset.type = 'type'; });
+    // Always the email box: with the Steam keyboard open, Enter sends the form, so no mouse is needed.
+    form.scrollIntoView({ block: 'start' });
+    mail.focus({ preventScroll: true });
+    if (mail.getBoundingClientRect().bottom > innerHeight * 0.5) mail.scrollIntoView({ block: 'center' });
+    return 'type';
   }
 
   const CSS = `
@@ -406,7 +415,8 @@
 #pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
+#pricecheck-box .pc-top{margin:0 0 9px;padding:6px 10px;border-left:3px solid #e5b143;background:#0003;color:#fff;font-size:15px;font-weight:700;line-height:1.35}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
-@container (min-width:560px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:210px}#pricecheck-box .pc-sales{grid-column:1/-1}#pricecheck-box .pc-main>:last-child:nth-child(2){grid-column:auto}}
-@container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
+@container (min-width:460px) and (max-width:1199.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
+@container (min-width:1200px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;

@@ -35,12 +35,14 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 
 - Today's price, when the sale ends, the lowest saved price, the sale before this one and the next big Steam sale.
 - A graph you can zoom: pinch or use the buttons under it, and drag to move. Press or select a point with the controller or your finger to see the sale, price and dates.
-- A list of past sales with their names (like Winter Sale), dates and prices, other versions of the game, and buttons for the full history on SteamDB and the game's page on Open-SteamDB.
-- If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. Type your email the first time. The plugin remembers it on your Deck and fills it in next time, so you only press **Send**. After that, you can remove it in the plugin settings. Please ask only for games you really want.
+- A list of past sales with their names (like Winter Sale), dates and prices, other editions of the game, and buttons for the full history on SteamDB and the game's page on Open-SteamDB.
+- If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. The Steam keyboard opens by itself. Type your email the first time and press Enter to send. The plugin remembers it on your Deck and fills it in next time, so you only press Enter. After that, you can remove it in the plugin settings. Please ask only for games you really want.
 
 ## Where prices come from
 - Price now: Steam.
 - Past prices of games, DLC and bundles: the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026 and gives the last few price changes, so the history is still short. The plugin keeps them on your Deck, so the history grows. Open-SteamDB is not made by Valve, Steam or SteamDB.
+- Dates of Steam's big sales: [Steam's own page for developers](https://partner.steamgames.com/doc/marketing/discounts/seasonalsales), checked once a day, so new dates come without a plugin update.
+- Predicted next sale: a guess, not a promise. It uses how often the game goes on sale and if it joined Steam's big sales. With few past prices, the guess is weak.
 - Packages, and anything Open-SteamDB does not follow: the price is saved each time you open the page.
 
 Nothing is taken from SteamDB. Their rules do not allow it.
@@ -49,7 +51,7 @@ Nothing is taken from SteamDB. Their rules do not allow it.
 Choose them in the plugin settings: SteamDB (on), Open-SteamDB (on), IsThereAnyDeal, GG.deals, or your own website. You choose which one is the main button. They only open the website.
 
 ## Good to know
-- "by 25/12/2026" means the price was already there when saving started.
+- "Not known" under Start means the sale was already on when the plugin first saw it. Under End, it means nobody opened the page around the time it ended. For big Steam sales, like the Winter Sale, it shows the day that sale started.
 - "All-time low" appears only when prices were saved since the release day.
 - Big sale names come from Valve's sale calendar. Names like "Weekend deal" or "Special deal" are worked out from the days a sale started and ended.
 
@@ -70,9 +72,15 @@ I vibe code a lot, but I'm trying to learn. I only post things that fix an incon
 ## Who made this
 - **Code: 100% Claude**, an AI made by Anthropic. Claude also wrote this page.
 - **Me:** the idea, the decisions and trying it on a real Steam Deck.
+- **Past prices:** [Open-SteamDB](https://steam.s-db.org/) by LOVAHE. If you like seeing them, please visit and support that project too.
+- **Other websites the buttons open:** [SteamDB](https://steamdb.info/), [IsThereAnyDeal](https://isthereanydeal.com/) and [GG.deals](https://gg.deals/).
+- **Icons:** [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0).
 
 GitHub shows my account on the files because they were uploaded from it.
 
 ## Changing the code
 The parts are in `src`. Run `sh src/build.sh` to join them into `dist/index.js`.
 The code is vibe coded (written by AI) and under the MIT License.
+
+## Support
+The plugin is free, and it stays free. If you like it, you can support me on [Ko-fi](https://ko-fi.com/P2X52DFJL5). It is optional and unlocks nothing.

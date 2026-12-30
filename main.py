@@ -129,6 +129,15 @@ class Plugin:
                 _write("seen.json", data)
         return points
 
+    async def sale_dates(self, found):
+        """Keep Steam's big sale dates, so old sales still have a name later; return all of them."""
+        data = _read("sales.json")
+        for x in found:
+            data[f"{x['name']} {int(x['start']) // 31556952000 + 1970}"] = {k: x[k] for k in ("name", "start", "end")}
+        if found:
+            _write("sales.json", data)
+        return list(data.values())
+
     async def price_history(self, name, points):
         """Keep past prices found online; return all of them for this item, oldest first."""
         data = _read("history.json")
