@@ -36,7 +36,7 @@
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
     showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true,
     siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
-    linkItad: false, linkGg: false, proton: 'desktop', linkWiki: false
+    linkItad: false, linkGg: false, linkWiki: false
   };
   const DAY = 864e5;
   // Website buttons. "all" means it also works for packages and bundles.
@@ -47,7 +47,6 @@
     { on: 'linkOpen', name: 'Open-SteamDB', when: 'missing', text: 'Ask Open-SteamDB to add this game', url: (k) => `https://steam.s-db.org/request?id=${k.slice(4)}` },
     { on: 'linkItad', name: 'IsThereAnyDeal', all: true, url: (k) => `https://isthereanydeal.com/steam/${k}/` },
     { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` },
-    { on: 'proton', name: 'ProtonDB', url: (k) => `https://www.protondb.com/${k}` },
     { on: 'linkWiki', name: 'PCGamingWiki', url: (k) => `https://www.pcgamingwiki.com/api/appid.php?appid=${k.slice(4)}` }
   ];
   // Steam's big sales, from Valve's own calendar (they start and end at 10:00 Pacific time).
@@ -135,8 +134,8 @@
   function makeLinks(key, s, page) {
     const app = key.startsWith('app/'), own = app && ownSite(s.ownUrl);
     const list = LINKS.filter((l) => (l.name === s.mainLink || (s[l.on] && s[l.on] !== 'off')) && (l.all || app) && (!l.when || l.when === page))
-      .map((l) => ({ name: l.name, text: l.text || (l.name === 'ProtonDB' ? l.name : 'See it on ' + l.name), url: l.url(key), ask: l.when === 'missing', main: l.name === s.mainLink, proton: l.name === 'ProtonDB' }));
-    if (own) list.push({ name: 'own', text: 'See it on ' + own, url: s.ownUrl.replaceAll('{id}', key.slice(4)), main: s.mainLink === 'own', proton: false });
+      .map((l) => ({ name: l.name, text: l.text || 'See it on ' + l.name, url: l.url(key), ask: l.when === 'missing', main: l.name === s.mainLink }));
+    if (own) list.push({ name: 'own', text: 'See it on ' + own, url: s.ownUrl.replaceAll('{id}', key.slice(4)), main: s.mainLink === 'own' });
     return list.sort((a, b) => !!b.ask - !!a.ask || b.main - a.main);
   }
 

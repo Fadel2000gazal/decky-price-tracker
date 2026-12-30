@@ -129,18 +129,6 @@
     } }
   ];
 
-  // ProtonDB: how well a Windows game runs on Linux, from player reports.
-  const TIERS = { platinum: ['#b4c7dc', '#111'], gold: ['#cfb53b', '#111'], silver: ['#a6a6a6', '#111'], bronze: ['#cd7f32', '#111'], borked: ['#d93025', '#fff'] };
-  const protonRating = (key) => cached('proton ' + key, 720, async () => {
-    const res = await api.fetchNoCors(`https://www.protondb.com/api/v1/reports/summaries/${key.slice(4)}.json`, { method: 'GET' });
-    if (!res.success) throw new Error('ProtonDB did not answer');
-    if (res.result.status === 404) return ['No rating yet'];
-    const data = typeof res.result.body === 'string' ? JSON.parse(res.result.body) : res.result.body;
-    const tier = String(data?.tier || '');
-    return TIERS[tier] ? [tier[0].toUpperCase() + tier.slice(1), ...TIERS[tier]] : ['No rating yet'];
-  });
-  const protonCode = (key, rating) => `(${fillProton})(${[key, ...rating].map((x) => JSON.stringify(x)).join(',')})`;
-
   async function otherSites(key, s) {
     const date = dateWriter(s.dateFormat);
     return Promise.all(SITES.filter((x) => s[x.on]).map(async (x) => {
@@ -194,9 +182,6 @@
     const evaluate = (id, code) => call('page_eval', { tab_id: id, code });
     const draw = (id, report) => evaluate(id, `(${drawBox})(${JSON.stringify(report)},${JSON.stringify(CSS)},${placeBox})`);
 
-    const inGamingMode = async (id) => !!DFL.Router?.WindowStore?.GamepadUIMainWindowInstance ||
-      !!(await evaluate(id, '/Steam Gamepad/i.test(navigator.userAgent)'));
-
     const load = async (id, tab) => {
       const alive = () => running && tabs.get(id) === tab;
       tab.busy = true;
@@ -207,11 +192,6 @@
           s.country = await evaluate(id, "(()=>{try{return JSON.parse(document.getElementById('application_config').dataset.config).COUNTRY}catch(e){return null}})()");
           if (!/^[A-Z]{2}$/.test(s.country || '')) { setState('Could not read your country. Pick it below.'); tab.retry = Date.now() + 10000; return; }
         }
-        // Gaming Mode already has the ProtonDB Badges plugin, so the normal store is the default place.
-        if (s.proton === 'desktop' && await inGamingMode(id)) s.proton = 'off';
-        if (s.proton !== 'off' && tab.key.startsWith('app/')) {
-          protonRating(tab.key).then((p) => { if (alive()) tab.proton = protonCode(tab.key, p); }).catch((e) => console.error('[Decky Price Tracker]', e));
-        }
         let report;
         try { report = await buildReport(tab.key, s, async (first) => { if (alive()) await draw(id, first); }); }
         catch (e) {
@@ -221,7 +201,6 @@
         }
         if (!alive()) return;
         const v = await draw(id, report);
-        if (alive() && tab.proton) await evaluate(id, tab.proton);
         if (!alive() || report.message) { if (alive()) setState(report.message); return; }
         if (v === 'shown') {
           setState('Working. Box shown.');
@@ -267,7 +246,6 @@
               if (tab.retry) { if (Date.now() > tab.retry) { tab.retry = 0; load(t.id, tab); } continue; }
               // Keeps the box in place when the page reloads or HowLongToBeat appears later.
               const v = await evaluate(t.id, `(${placeBox})(${JSON.stringify(key)},${JSON.stringify(settings.position)})`);
-              if (tab.proton) await evaluate(t.id, tab.proton);
               if (v === 'missing' && running && tabs.get(t.id) === tab) load(t.id, tab);
             }
           }
@@ -277,7 +255,7 @@
       }
       if (running) timer = setTimeout(tick, open ? 1000 : 2000);
     };
-    const REMOVE = "document.getElementById('pricecheck-box')?.remove();document.getElementById('pricecheck-proton')?.remove()";
+    const REMOVE = "document.getElementById('pricecheck-box')?.remove()";
     const removeBoxes = () => {
       for (const id of tabs.keys()) evaluate(id, REMOVE).catch(() => {});
       tabs.clear();
@@ -348,8 +326,6 @@
         row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, open: true, check: ownSite }), 'ownUrl')),
       s.email && h(DFL.PanelSection, { title: 'Ask for a missing game' },
         row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, open: true, check: isEmail }), 'email')),
-      h(DFL.PanelSection, { title: 'ProtonDB rating' },
-        pick('proton', 'Show it', [['desktop', 'In the normal store'], ['all', 'Gaming Mode too'], ['off', 'Off']], 'Under Steam Deck Compatibility. The normal store is the one in Desktop Mode.')),
       h(DFL.PanelSection, { title: 'Prices from other websites' },
         toggle('siteShark', 'CheapShark', 'Other stores, in US dollars. No key needed.'),
         toggle('siteGg', 'GG.deals', 'Official stores. Needs a free key.'),
