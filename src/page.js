@@ -79,6 +79,8 @@
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
 
+    if (r.top) body.append(make('div', 'pc-top', r.top));
+
     // Left: verdict, price, facts
     const main = make('div', 'pc-main');
     const left = make('div', 'pc-left');
@@ -413,6 +415,7 @@
 #pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
+#pricecheck-box .pc-top{margin:0 0 9px;padding:6px 10px;border-left:3px solid #e5b143;background:#0003;color:#fff;font-size:15px;font-weight:700;line-height:1.35}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:460px) and (max-width:959.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}

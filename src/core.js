@@ -128,6 +128,12 @@
       ` This plugin started saving the price from Steam on ${since}, and saves it again each time you open this page.`;
   }
 
+  // The short line at the top of the box, only when older prices are missing.
+  function topText(archive, page, since, whole) {
+    if (archive) return whole ? '' : `No prices from before ${since}`;
+    return page === 'missing' ? 'No older prices: Open-SteamDB does not track this game yet' : 'No older prices for this yet';
+  }
+
   // Website buttons: the green one to ask for a missing game first, then the one picked as main, which is blue.
   function makeLinks(key, s, page) {
     const app = key.startsWith('app/'), own = app && ownSite(s.ownUrl);
@@ -186,7 +192,7 @@
     let badge;
     if (!low) {
       const today = time - first < DAY;
-      badge = now.cut ? { text: today ? 'On sale, first price saved' : whole ? 'All-time low' : `Lowest since ${since}`, color: today ? GREY : GREEN }
+      badge = now.cut ? { text: today ? 'On sale now' : whole ? 'All-time low' : `Lowest since ${since}`, color: today ? GREY : GREEN }
         : { text: today ? 'First price saved today' : whole ? 'Never been on sale' : `No sale since ${since}`, color: GREY };
     } else if (now.price < low.price - 0.005) {
       const rare = time - low.t > 1.5 * 365 * DAY || now.price <= low.price / 2;
@@ -229,7 +235,7 @@
     };
     const when = (p, i) => {
       const end = until(i), from = (p.late ? 'by ' : '') + date(p.t);
-      if (!end) return p.cut && p.end ? `${from} to ${date(p.end)}` : `Since ${date(p.t)}`;
+      if (!end) return p.cut && p.end ? (p.late ? `Seen ${date(p.t)}, ends ${date(p.end)}` : `${from} to ${date(p.end)}`) : `Since ${date(p.t)}`;
       return `${from} to ${date(end)}, ${plural(Math.max(1, Math.round((end - p.t) / DAY)), p.late)}`;
     };
     const editions = [];
@@ -238,7 +244,7 @@
       if (id === key || (o.packageid && o.packageid === best.packageid) || (o.bundleid && o.bundleid === best.bundleid) || !o.formatted_final_price) continue;
       let name = o.purchase_option_name || '';
       if (item.type !== 4 && item.name && name.startsWith(item.name + ' ')) name = name.slice(item.name.length).replace(/^[\s:–-]+/, '');
-      editions.push({ name: name || 'Other version', price: o.formatted_final_price + (o.discount_pct ? ` (-${o.discount_pct}%)` : '') });
+      editions.push({ name: name || 'Other edition', price: o.formatted_final_price + (o.discount_pct ? ` (-${o.discount_pct}%)` : '') });
     }
     return {
       ...base, now: best.formatted_final_price, cut: now.cut, badge, facts, end: time, range: s.span, rows: s.rows, monthFirst: s.dateFormat === 'MDY',
@@ -250,6 +256,7 @@
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
+      top: topText(archive, page, since, whole),
       note: noteText(archive, page, since, whole)
     };
   }

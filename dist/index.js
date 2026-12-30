@@ -131,6 +131,12 @@
       ` This plugin started saving the price from Steam on ${since}, and saves it again each time you open this page.`;
   }
 
+  // The short line at the top of the box, only when older prices are missing.
+  function topText(archive, page, since, whole) {
+    if (archive) return whole ? '' : `No prices from before ${since}`;
+    return page === 'missing' ? 'No older prices: Open-SteamDB does not track this game yet' : 'No older prices for this yet';
+  }
+
   // Website buttons: the green one to ask for a missing game first, then the one picked as main, which is blue.
   function makeLinks(key, s, page) {
     const app = key.startsWith('app/'), own = app && ownSite(s.ownUrl);
@@ -189,7 +195,7 @@
     let badge;
     if (!low) {
       const today = time - first < DAY;
-      badge = now.cut ? { text: today ? 'On sale, first price saved' : whole ? 'All-time low' : `Lowest since ${since}`, color: today ? GREY : GREEN }
+      badge = now.cut ? { text: today ? 'On sale now' : whole ? 'All-time low' : `Lowest since ${since}`, color: today ? GREY : GREEN }
         : { text: today ? 'First price saved today' : whole ? 'Never been on sale' : `No sale since ${since}`, color: GREY };
     } else if (now.price < low.price - 0.005) {
       const rare = time - low.t > 1.5 * 365 * DAY || now.price <= low.price / 2;
@@ -232,7 +238,7 @@
     };
     const when = (p, i) => {
       const end = until(i), from = (p.late ? 'by ' : '') + date(p.t);
-      if (!end) return p.cut && p.end ? `${from} to ${date(p.end)}` : `Since ${date(p.t)}`;
+      if (!end) return p.cut && p.end ? (p.late ? `Seen ${date(p.t)}, ends ${date(p.end)}` : `${from} to ${date(p.end)}`) : `Since ${date(p.t)}`;
       return `${from} to ${date(end)}, ${plural(Math.max(1, Math.round((end - p.t) / DAY)), p.late)}`;
     };
     const editions = [];
@@ -241,7 +247,7 @@
       if (id === key || (o.packageid && o.packageid === best.packageid) || (o.bundleid && o.bundleid === best.bundleid) || !o.formatted_final_price) continue;
       let name = o.purchase_option_name || '';
       if (item.type !== 4 && item.name && name.startsWith(item.name + ' ')) name = name.slice(item.name.length).replace(/^[\s:–-]+/, '');
-      editions.push({ name: name || 'Other version', price: o.formatted_final_price + (o.discount_pct ? ` (-${o.discount_pct}%)` : '') });
+      editions.push({ name: name || 'Other edition', price: o.formatted_final_price + (o.discount_pct ? ` (-${o.discount_pct}%)` : '') });
     }
     return {
       ...base, now: best.formatted_final_price, cut: now.cut, badge, facts, end: time, range: s.span, rows: s.rows, monthFirst: s.dateFormat === 'MDY',
@@ -253,6 +259,7 @@
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
+      top: topText(archive, page, since, whole),
       note: noteText(archive, page, since, whole)
     };
   }
@@ -345,6 +352,8 @@
       return settled().then(() => show(16));
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
+
+    if (r.top) body.append(make('div', 'pc-top', r.top));
 
     // Left: verdict, price, facts
     const main = make('div', 'pc-main');
@@ -680,6 +689,7 @@
 #pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
+#pricecheck-box .pc-top{margin:0 0 9px;padding:6px 10px;border-left:3px solid #e5b143;background:#0003;color:#fff;font-size:15px;font-weight:700;line-height:1.35}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:460px) and (max-width:959.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
@@ -795,11 +805,12 @@
     }
     if (early && await Promise.race([past.then(() => false), slow])) {
       const first = makeReport(key, item, null, seen, s, Date.now());
-      if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
+      if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
     }
     let archive = await past;
     if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
+    if (archive === undefined && report.note) report.top = 'Older prices could not be loaded now';
     if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
