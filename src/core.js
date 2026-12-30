@@ -114,13 +114,13 @@
       ` This plugin started saving the price from Steam on ${since}, and saves it again each time you open this page.`;
   }
 
-  // Website buttons: the one picked as main comes first and is blue.
+  // Website buttons: the green one to ask for a missing game first, then the one picked as main, which is blue.
   function makeLinks(key, s, page) {
     const app = key.startsWith('app/'), own = app && ownSite(s.ownUrl);
     const list = LINKS.filter((l) => (l.name === s.mainLink || (s[l.on] && s[l.on] !== 'off')) && (l.all || app) && (!l.when || l.when === page))
-      .map((l) => ({ name: l.name, text: l.text || (l.name === 'ProtonDB' ? l.name : 'See it on ' + l.name), url: l.url(key), main: l.name === s.mainLink, proton: l.name === 'ProtonDB' }));
+      .map((l) => ({ name: l.name, text: l.text || (l.name === 'ProtonDB' ? l.name : 'See it on ' + l.name), url: l.url(key), ask: l.when === 'missing', main: l.name === s.mainLink, proton: l.name === 'ProtonDB' }));
     if (own) list.push({ name: 'own', text: 'See it on ' + own, url: s.ownUrl.replaceAll('{id}', key.slice(4)), main: s.mainLink === 'own', proton: false });
-    return list.sort((a, b) => b.main - a.main);
+    return list.sort((a, b) => !!b.ask - !!a.ask || b.main - a.main);
   }
 
   // Open-SteamDB counts a bundle's fixed discount as part of the sale: 82% where Steam says 80%.

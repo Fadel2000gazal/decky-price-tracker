@@ -253,7 +253,12 @@
         if (!settings.enabled) setState('Turned off.');
         else {
           const all = JSON.parse(await call('get_tabs'));
-          for (const t of all) if (t.url?.startsWith('https://steam.s-db.org/request?id=')) await evaluate(t.id, `(${fillRequest})(${JSON.stringify(settings.email)})`).catch(() => {});
+          for (const t of all) {
+            if (!t.url?.startsWith('https://steam.s-db.org/request?id=')) continue;
+            const v = String(await evaluate(t.id, `(${fillRequest})(${JSON.stringify(settings.email)})`).catch(() => ''));
+            const mail = v.startsWith('mail:') ? v.slice(5) : '';
+            if (isEmail(mail) && mail !== settings.email) await save({ email: mail });
+          }
           const list = all.filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
           for (const id of [...tabs.keys()]) if (!list.some((t) => t.id === id)) tabs.delete(id);
           open = list.length > 0 || all.some((t) => t.url?.startsWith('https://steam.s-db.org/'));
@@ -301,6 +306,7 @@
 
   // ---------- Settings panel ----------
   let watcher = null;
+  const isEmail = (text) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
   async function save(change) {
     settings = { ...settings, ...change };
     listeners.forEach((f) => f(settings));
@@ -357,7 +363,7 @@
           .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
         row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, open: true, check: ownSite }), 'ownUrl')),
       h(DFL.PanelSection, { title: 'Ask for a missing game' },
-        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Type it once. When you ask Open-SteamDB to add a game, it is filled in for you and you only press Send. It stays on your Deck until then.', value: s.email, open: true, check: (x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x) }), 'email')),
+        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It is remembered on your Deck after your first request. Clear it here if you want.', value: s.email, open: true, check: isEmail }), 'email')),
       h(DFL.PanelSection, { title: 'ProtonDB rating' },
         pick('proton', 'Show it', [['desktop', 'In the normal store'], ['all', 'Gaming Mode too'], ['off', 'Off']], 'Under Steam Deck Compatibility. The normal store is the one in Desktop Mode.')),
       h(DFL.PanelSection, { title: 'Prices from other websites' },

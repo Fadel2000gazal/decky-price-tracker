@@ -113,8 +113,14 @@
     if (chart) {
       const bar = make('div', 'pc-zoom');
       bar.setAttribute('data-panel', '{"flow-children":"row"}');
-      [['left', '\u25C0', 'Earlier', () => shift(-0.5)], ['out', '\u2212', 'Zoom out', () => zoom(2)], ['in', '+', 'Zoom in', () => zoom(0.5)], ['right', '\u25B6', 'Later', () => shift(0.5)]].forEach(([name, sign, text, run]) => {
-        const b = button('pc-tool', sign, run);
+      const glass = 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.3 15.3L20 20M7.8 10.5h5.4';
+      [['left', 'M15 5l-7 7l7 7', 'Earlier', () => shift(-0.5)], ['out', glass, 'Zoom out', () => zoom(2)], ['in', glass + 'M10.5 7.8v5.4', 'Zoom in', () => zoom(0.5)], ['right', 'M9 5l7 7l-7 7', 'Later', () => shift(0.5)]].forEach(([name, lines, text, run]) => {
+        const b = button('pc-tool', '', run);
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        path.setAttribute('d', lines);
+        icon.append(path);
+        b.append(icon);
         b.title = text;
         b.setAttribute('aria-label', text);
         tools[name] = b;
@@ -308,7 +314,7 @@
       const links = make('div', 'pc-links');
       links.setAttribute('data-panel', '{"flow-children":"row"}');
       r.links.forEach((l) => {
-        const b = button(l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
+        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
         if (l.proton) b.classList.add('pc-proton');
         links.append(b);
       });
@@ -401,7 +407,8 @@
   // It never sends anything: the user checks it and presses Send, and the site's own human check stays as it is.
   function fillRequest(email) {
     const form = document.querySelector('form.ask');
-    if (!form || form.dataset.pricecheck) return 'done';
+    if (!form) return 'done';
+    if (form.dataset.pricecheck) return form.dataset.mail ? 'mail:' + form.dataset.mail : 'done';
     const rest = form.querySelector('.rest'), send = form.querySelector('.go'), mail = form.elements.email;
     const player = form.querySelector('.picks button[value="player"]');
     if (!rest || !send || !mail || !player) return 'changed';
@@ -412,6 +419,8 @@
       mail.value = email;
       mail.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    // The email the user sends is remembered on the Deck, so the next request needs no typing.
+    form.addEventListener('submit', () => { if (mail.value.trim() && mail.checkValidity()) form.dataset.mail = mail.value.trim(); });
     const next = mail.value ? send : mail;
     next.scrollIntoView({ block: 'center' });
     next.focus();
@@ -439,9 +448,12 @@
 #pricecheck-box :is(dt,.pc-dim,th){color:#a9b6c6;font-weight:400}
 #pricecheck-box dd{color:#fff;font-weight:600}
 #pricecheck-box td:not(:first-child){white-space:nowrap}
-#pricecheck-box .pc-zoom{display:flex;gap:6px;margin-top:6px}
-#pricecheck-box .pc-tool{flex:1 1 0;min-height:34px;padding:4px 10px;border-radius:2px;background:#ffffff26;font-size:16px;font-weight:700}
-#pricecheck-box .pc-tool.pc-off{opacity:.35}
+#pricecheck-box .pc-zoom{display:flex;margin-top:6px;border-radius:3px;background:#0000004d}
+#pricecheck-box .pc-tool{flex:1 1 0;display:flex;align-items:center;justify-content:center;height:36px;padding:0;border-radius:0;background:none;color:#c7d5e0}
+#pricecheck-box .pc-tool+.pc-tool{box-shadow:-1px 0 #ffffff1f}
+#pricecheck-box .pc-tool svg{position:static;width:20px;height:20px}
+#pricecheck-box .pc-tool path{stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+#pricecheck-box .pc-tool.pc-off svg{opacity:.3}
 #pricecheck-box .pc-graph{touch-action:pan-y;user-select:none;position:relative;height:190px;background:#0000004d;border-radius:2px;overflow:hidden}
 #pricecheck-box svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pricecheck-box path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -470,6 +482,8 @@
 #pricecheck-box .pc-links{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
 #pricecheck-box :is(.pc-db,.pc-link){flex:1 1 auto;padding:8px 16px;border-radius:2px;background:#ffffff26;font-weight:700}
 #pricecheck-box .pc-db{background:#1a9fff}
+#pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
+#pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
 #pricecheck-box .pc-proton{background:var(--pc-tier,#ffffff26);color:var(--pc-tier-text,#fff)}
 #pricecheck-box .pc-sites{display:grid;gap:4px;margin-top:12px}
