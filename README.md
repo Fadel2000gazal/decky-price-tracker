@@ -48,7 +48,6 @@ Nothing is taken from SteamDB. Their rules do not allow it.
 ## Other websites
 Choose them in the plugin settings.
 - **Buttons:** SteamDB (on), Open-SteamDB (on), IsThereAnyDeal, GG.deals, PCGamingWiki, or your own website. You choose which one is the main button.
-- **ProtonDB rating:** under Steam's "Steam Deck Compatibility" panel, in the normal store (Desktop Mode). Gaming Mode can be turned on in the settings. If a page has no such panel, it goes in the price box.
 - **Prices, all off at first:** CheapShark (no key, US dollars), GG.deals (free key from gg.deals/settings), IsThereAnyDeal (key).
 
 These show the cheapest price in other stores. They never change the Steam graph. Keys stay on your Deck and are sent only to the website they belong to.

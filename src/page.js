@@ -315,7 +315,6 @@
       links.setAttribute('data-panel', '{"flow-children":"row"}');
       r.links.forEach((l) => {
         const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
-        if (l.proton) b.classList.add('pc-proton');
         links.append(b);
       });
       foot.append(links);
@@ -328,58 +327,6 @@
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
     return settled().then(() => show(16));
-  }
-
-  // ProtonDB rating: under Steam's own "Steam Deck Compatibility" panel. No such panel: a button in the price box.
-  // Safe to run again and again; Steam draws that panel late and can redraw it.
-  function fillProton(key, name, back, front) {
-    const here = /^\/app\/(\d+)/.exec(location.pathname);
-    if (!here || 'app/' + here[1] !== key) return;
-    const url = 'https://www.protondb.com/' + key;
-    let row = document.getElementById('pricecheck-proton');
-    if (row && row.dataset.key !== key) { row.remove(); row = null; }
-    const label = (e) => e.getAttribute('aria-label') || (e.firstElementChild ? e.firstElementChild.textContent : '');
-    const panel = [...document.querySelectorAll('[role="group"],fieldset,section')].find((e) => e.id !== 'pricecheck-box' && /^\s*Steam Deck Compatibility\s*$/i.test(label(e))) ||
-      document.querySelector('[data-featuretarget="deck-verified-results"]');
-    if (panel && !row) {
-      // Copy the look of Steam's own row.
-      const from = getComputedStyle([...panel.children].pop() || panel);
-      row = document.createElement('div');
-      row.id = 'pricecheck-proton';
-      row.dataset.key = key;
-      row.setAttribute('role', 'group');
-      row.setAttribute('aria-label', 'ProtonDB rating');
-      row.setAttribute('data-panel', '{"type":"PanelGroup"}');
-      const seen = from.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(from.backgroundColor);
-      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;margin:8px 0 12px;padding:12px 16px;color:#dfe6ee;font:14px/1.4 "Motiva Sans",Arial,sans-serif;text-transform:none;letter-spacing:0;';
-      row.style.background = seen ? `${from.backgroundImage === 'none' ? '' : from.backgroundImage} ${from.backgroundColor}` : '#0000004d';
-      const text = document.createElement('span');
-      text.textContent = 'ProtonDB ';
-      text.style.cssText = 'text-transform:none;letter-spacing:0';
-      const tag = document.createElement('b');
-      tag.textContent = name;
-      tag.style.cssText = `display:inline-block;margin-left:6px;text-transform:none;padding:2px 9px;border-radius:3px;background:${back || '#4d5b70'};color:${front || '#fff'};font-size:14px;font-weight:700`;
-      text.append(tag);
-      const more = document.createElement('button');
-      more.type = 'button';
-      more.textContent = 'See reports';
-      more.style.cssText = 'appearance:none;border:0;margin:0;padding:5px 12px;border-radius:2px;background:#1a9fff;color:#fff;font:14px/1.3 "Motiva Sans",Arial,sans-serif;cursor:pointer';
-      more.addEventListener('click', () => { location.href = url; });
-      row.append(text, more);
-    }
-    if (panel) {
-      // Go past wrappers that hold only this panel, so Steam's own drawing is not disturbed.
-      let last = panel;
-      while (last.parentElement && last.parentElement.childElementCount === 1 && last.parentElement !== document.body) last = last.parentElement;
-      if (last.nextElementSibling !== row && !(row.isConnected && row.contains(document.activeElement))) last.after(row);
-    } else if (row) row.remove();
-    const button = document.querySelector('#pricecheck-box .pc-proton');
-    if (button) {
-      button.hidden = !!panel;
-      button.textContent = 'ProtonDB: ' + name;
-      if (back) { button.style.setProperty('--pc-tier', back); button.style.setProperty('--pc-tier-text', front); }
-    }
-    return panel ? 'deck' : 'box';
   }
 
   // Fills in the other websites after the box is already on the page.
@@ -485,7 +432,6 @@
 #pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
-#pricecheck-box .pc-proton{background:var(--pc-tier,#ffffff26);color:var(--pc-tier-text,#fff)}
 #pricecheck-box .pc-sites{display:grid;gap:4px;margin-top:12px}
 #pricecheck-box .pc-site{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:4px 12px;width:100%;padding:6px 10px;border-radius:2px;background:#0000004d;text-align:left}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
