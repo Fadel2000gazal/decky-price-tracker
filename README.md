@@ -71,6 +71,9 @@ I vibe code a lot, but I'm trying to learn. I only post things that fix an incon
 - **Code: 100% Claude**, an AI made by Anthropic. Claude also wrote this page.
 - **Me:** the idea, the decisions and trying it on a real Steam Deck.
 
+- **Past prices:** [Open-SteamDB](https://steam.s-db.org/) by LOVAHE. If you like seeing them, please visit and support that project too.
+- **Icons:** [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0).
+
 GitHub shows my account on the files because they were uploaded from it.
 
 ## Changing the code
