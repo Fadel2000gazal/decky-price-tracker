@@ -34,7 +34,7 @@
   const RANGES = [['6M', 183], ['1Y', 365.25], ['2Y', 730.5], ['3Y', 1095.75], ['All', 0]];
   const DEFAULTS = {
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
-    showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true, daily: false,
+    showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true,
     siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
     linkItad: false, linkGg: false, proton: 'desktop', linkWiki: false
   };
