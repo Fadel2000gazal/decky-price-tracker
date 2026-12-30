@@ -1020,7 +1020,7 @@
         row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Enter. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, check: isEmail }), 'email')),
       h(DFL.PanelSection, { title: 'Where prices come from' },
         row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
-          h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
+          h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive. It started in late 2026, so older prices are often missing.'),
           h('div', null, h('b', null, 'Price now: '), 'Steam.'),
           h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
       h(DFL.PanelSection, null, page('info', 'About', true)));
