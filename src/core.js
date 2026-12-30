@@ -128,12 +128,6 @@
       ` This plugin started saving the price from Steam on ${since}, and saves it again each time you open this page.`;
   }
 
-  // The short line at the top of the box, only when older prices are missing.
-  function topText(archive, since, whole) {
-    if (archive) return whole ? '' : `Past prices start on ${since}`;
-    return 'No past prices yet';
-  }
-
   // Website buttons: the green one to ask for a missing game first, then the one picked as main, which is blue.
   function makeLinks(key, s, page) {
     const app = key.startsWith('app/'), own = app && ownSite(s.ownUrl);
@@ -256,7 +250,7 @@
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
-      top: topText(archive, since, whole),
+      top: archive ? '' : 'No past prices yet',
       note: noteText(archive, page, since, whole)
     };
   }
