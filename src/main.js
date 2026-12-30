@@ -125,6 +125,16 @@
 
   // Every second while the store is open, else every 2 seconds: find open store pages and make sure the box is on them.
   // The Python part talks to the page, because newer browsers block that connection from here.
+  // Steam does not always open its keyboard on other websites, so this asks the store's own browser to do it.
+  function steamKeyboard(url, show) {
+    try {
+      const main = DFL.Router?.WindowStore?.GamepadUIMainWindowInstance; // only in Gaming Mode
+      const view = main?.GetStoreBrowser?.() || main?.m_StoreBrowser;
+      if (!view?.m_refKeyboard || !String(view.m_URL || url).startsWith('https://steam.s-db.org/request')) return;
+      if (show) view.m_refKeyboard.ShowVirtualKeyboard(); else view.m_refKeyboard.HideVirtualKeyboard(0);
+    } catch (e) { console.error('[Decky Price Tracker]', e); }
+  }
+
   function watchStore() {
     const tabs = new Map(); // tab id -> { key, busy, retry }
     let running = true, timer = null, open = false;
@@ -167,6 +177,8 @@
           for (const t of all) {
             if (!t.url?.startsWith('https://steam.s-db.org/request?id=')) continue;
             const v = String(await evaluate(t.id, `(${fillRequest})(${JSON.stringify(settings.email)})`).catch(() => ''));
+            if (v === 'type') steamKeyboard(t.url, true);
+            else if (v === 'sent') steamKeyboard(t.url, false);
             const mail = v.startsWith('mail:') ? v.slice(5) : '';
             if (isEmail(mail) && mail !== settings.email) await save({ email: mail });
           }
@@ -284,19 +296,19 @@
         pick('country', 'Country', [['auto', 'Automatic'], ...Object.entries(COUNTRIES).sort((a, b) => a[1].localeCompare(b[1]))], 'The country of your Steam account.', true),
         pick('dateFormat', 'Dates', [['DMY', '31/12/2026'], ['MDY', '12/31/2026'], ['YMD', '2026-12-31']], undefined, true)),
       h(DFL.PanelSection, { title: 'Price box' },
-        pick('position', 'Position', [['top', 'Under HowLongToBeat'], ['buy', 'Above the buy button']], undefined, true),
+        pick('position', 'Position', [['top', 'Top of the page'], ['buy', 'Above the buy button']], 'The top is under the HowLongToBeat box, if you have that plugin.', true),
         toggle('showGraph', 'Graph'),
         (s.showGraph || s.showList) && pick('span', 'Time shown first', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showList', 'Past sales'),
         s.showList && pick('rows', 'Sales in the list', [[4, '4'], [6, '6'], [10, '10'], [20, '20']]),
-        toggle('showEditions', 'Other versions')),
+        toggle('showEditions', 'Other editions')),
       h(DFL.PanelSection, { title: 'Website buttons' },
         pick('mainLink', 'Main button', [['SteamDB', 'SteamDB'], ['Open-SteamDB', 'Open-SteamDB'], ['IsThereAnyDeal', 'IsThereAnyDeal'], ['GG.deals', 'GG.deals'], ...(ownSite(s.ownUrl) ? [['own', ownSite(s.ownUrl)]] : []), ['off', 'None']], 'The blue one, always first.', true),
         [['showSteamDb', 'SteamDB'], ['linkOpen', 'Open-SteamDB'], ['linkItad', 'IsThereAnyDeal'], ['linkGg', 'GG.deals']]
           .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
         row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, check: ownSite }), 'ownUrl')),
       s.email && h(DFL.PanelSection, { title: 'Ask for a missing game' },
-        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, check: isEmail }), 'email')),
+        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Enter. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, check: isEmail }), 'email')),
       h(DFL.PanelSection, { title: 'Where prices come from' },
         row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
           h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
