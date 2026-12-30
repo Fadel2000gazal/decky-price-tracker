@@ -293,10 +293,18 @@
       const prev = points[i - 1];
       return !prev ? 'Full price' : prev.cut ? 'Sale over' : p.price > prev.price ? 'Price went up' : 'Price went down';
     };
+    // When a sale ends or ended, with the days left or how long it was. Nobody looked for a while after it: not known.
+    const endText = (x) => {
+      const at = x.live ? x.p.end : points[points.indexOf(x.p) + 1].late ? null : x.end;
+      if (!at) return 'Not known';
+      if (x.live) return `${date(at)} (${at - time < DAY ? 'last day' : plural(Math.round((at - time) / DAY)) + ' left'})`;
+      return date(at) + (x.start ? ` (${plural(x.days)})` : '');
+    };
     const when = (p, i) => {
       const end = until(i), start = startOf(p, end || p.end);
       if (!end && !p.cut) return `Since ${date(p.t)}`;
       if (!end) return p.end ? (start ? `${date(start)} to ${date(p.end)}` : `On sale until ${date(p.end)}`) : start ? `Since ${date(start)}` : 'On sale now';
+      if (points[i + 1].late) return start ? `Since ${date(start)}, end not known` : 'Dates not known';
       return start ? `${date(start)} to ${date(end)}, ${plural(Math.max(1, Math.round((end - start) / DAY)))}` : `Until ${date(end)}`;
     };
     const editions = [];
@@ -313,7 +321,7 @@
       points: points.map((p, i) => ({ t: p.t, price: p.price, cut: p.cut, name: title(p, i), text: withCut(p), when: when(p, i) })),
       sales: sales.reverse().map((x) => ({
         end: x.end || time, low: same(x.p.price, bottom),
-        cells: [x.name, x.start ? date(x.start) : 'Not known', x.live ? 'now' : plural(x.days, !x.start), withCut(x.p)]
+        cells: [x.name, x.start ? date(x.start) : 'Not known', endText(x), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
@@ -604,7 +612,7 @@
       sales.replaceChildren();
       if (!list.length) { sales.append(make('p', 'pc-msg', 'No sales saved yet.')); return; }
       const table = make('table'), top = make('tr');
-      ['Sale', 'Started', 'Lasted', 'Price'].forEach((c) => top.append(make('th', '', c)));
+      ['Sale', 'Start', 'End', 'Price'].forEach((c) => top.append(make('th', '', c)));
       table.append(top);
       list.slice(0, r.rows).forEach((s) => {
         const tr = make('tr', s.low ? 'pc-green' : '');
@@ -749,8 +757,8 @@
 #pricecheck-box [hidden]{display:none!important}
 #pricecheck-box .pc-top{margin:0 0 9px;padding:6px 10px;border-left:3px solid #e5b143;background:#0003;color:#fff;font-size:15px;font-weight:700;line-height:1.35}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
-@container (min-width:460px) and (max-width:959.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
-@container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
+@container (min-width:460px) and (max-width:1199.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
+@container (min-width:1200px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;
   // ---------- Where prices come from ----------
   const VERSION = '0.4.6'; // the same as in package.json; build.sh checks it

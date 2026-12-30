@@ -290,10 +290,18 @@
       const prev = points[i - 1];
       return !prev ? 'Full price' : prev.cut ? 'Sale over' : p.price > prev.price ? 'Price went up' : 'Price went down';
     };
+    // When a sale ends or ended, with the days left or how long it was. Nobody looked for a while after it: not known.
+    const endText = (x) => {
+      const at = x.live ? x.p.end : points[points.indexOf(x.p) + 1].late ? null : x.end;
+      if (!at) return 'Not known';
+      if (x.live) return `${date(at)} (${at - time < DAY ? 'last day' : plural(Math.round((at - time) / DAY)) + ' left'})`;
+      return date(at) + (x.start ? ` (${plural(x.days)})` : '');
+    };
     const when = (p, i) => {
       const end = until(i), start = startOf(p, end || p.end);
       if (!end && !p.cut) return `Since ${date(p.t)}`;
       if (!end) return p.end ? (start ? `${date(start)} to ${date(p.end)}` : `On sale until ${date(p.end)}`) : start ? `Since ${date(start)}` : 'On sale now';
+      if (points[i + 1].late) return start ? `Since ${date(start)}, end not known` : 'Dates not known';
       return start ? `${date(start)} to ${date(end)}, ${plural(Math.max(1, Math.round((end - start) / DAY)))}` : `Until ${date(end)}`;
     };
     const editions = [];
@@ -310,7 +318,7 @@
       points: points.map((p, i) => ({ t: p.t, price: p.price, cut: p.cut, name: title(p, i), text: withCut(p), when: when(p, i) })),
       sales: sales.reverse().map((x) => ({
         end: x.end || time, low: same(x.p.price, bottom),
-        cells: [x.name, x.start ? date(x.start) : 'Not known', x.live ? 'now' : plural(x.days, !x.start), withCut(x.p)]
+        cells: [x.name, x.start ? date(x.start) : 'Not known', endText(x), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
