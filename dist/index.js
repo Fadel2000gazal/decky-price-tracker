@@ -1108,12 +1108,10 @@
         row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, check: ownSite }), 'ownUrl')),
       s.email && h(DFL.PanelSection, { title: 'Ask for a missing game' },
         row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Enter. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, check: isEmail }), 'email')),
-      h(DFL.PanelSection, { title: 'Where prices come from' },
+      h(DFL.PanelSection, { title: 'Price source' },
         row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
-          h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive. It started in late 2026, so older prices are often missing.'),
-          h('div', null, h('b', null, 'Big sale dates: '), 'Steam. The next sale of a game is only a guess.'),
-          h('div', null, h('b', null, 'Price now: '), 'Steam.'),
-          h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
+          h('div', null, h('b', null, 'Today: '), 'Steam'),
+          h('div', null, h('b', null, 'Past: '), 'Open-SteamDB, older prices may be missing')), 'source')),
       h(DFL.PanelSection, null, page('info', 'About', true)));
   }
 
