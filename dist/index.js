@@ -763,7 +763,7 @@
   // ---------- Where prices come from ----------
   const VERSION = '0.4.6'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
-  const DONATE = ''; // the address of a donation page; the button only shows when there is one
+  const DONATE = 'https://ko-fi.com/P2X52DFJL5'; // the address of a donation page; the button only shows when there is one
   let api;
   let settings = { ...DEFAULTS };
   const cache = new Map();
@@ -1086,7 +1086,7 @@
         h(DFL.Focusable, { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }, 'flow-children': 'grid' },
           [['Open-SteamDB', 'https://steam.s-db.org/'], ['SteamDB', 'https://steamdb.info/'], ['IsThereAnyDeal', 'https://isthereanydeal.com/'], ['GG.deals', 'https://gg.deals/']]
             .map(([name, url]) => h(DFL.DialogButton, { key: name, style: { minWidth: 0, padding: '8px 4px', fontSize: 13 }, onClick: () => visit(url) }, name)))), 'sites'),
-      DONATE && link('coffee', 'Buy me a coffee', DONATE));
+      DONATE && link('coffee', 'Support me on Ko-fi', DONATE));
     return h(React.Fragment, null,
       h(DFL.PanelSection, null,
         row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code. Expect mistakes.'), 'vibe')),

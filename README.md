@@ -81,3 +81,6 @@ GitHub shows my account on the files because they were uploaded from it.
 ## Changing the code
 The parts are in `src`. Run `sh src/build.sh` to join them into `dist/index.js`.
 The code is vibe coded (written by AI) and under the MIT License.
+
+## Support
+The plugin is free, and it stays free. If you like it, you can support me on [Ko-fi](https://ko-fi.com/P2X52DFJL5). It is optional and unlocks nothing.
