@@ -1,5 +1,5 @@
 {
-  "name": "Price Check",
+  "name": "Decky Price Tracker",
   "author": "Fadel2000gazal",
   "flags": [],
   "publish": {
@@ -8,7 +8,7 @@
       "prices",
       "deals"
     ],
-    "description": "Shows Steam's own price history in your country, with past sales, on game, DLC and package pages. Vibe coded: written with AI.",
+    "description": "Shows Steam's own price history and past sales in your country on game, DLC and package pages. Vibe coded: written with AI.",
     "image": ""
   }
 }

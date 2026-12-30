@@ -1,4 +1,4 @@
-"""Price Check backend: stores settings and the real prices seen on each visit."""
+"""Decky Price Tracker backend: stores settings and the real prices seen on each visit."""
 import asyncio
 import base64
 import json

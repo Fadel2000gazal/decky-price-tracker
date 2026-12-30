@@ -1,4 +1,4 @@
-# Price Check
+# Decky Price Tracker
 
 > ## ⚠️ This whole plugin is vibe coded
 > I would rather it wasn't. But I'm not a programmer, I'm a complete beginner, and I wanted to fix this problem, so I did what I could: I used AI. **An AI (Claude) wrote the plugin's code and this page.** The ideas and decisions are mine.
@@ -20,18 +20,22 @@ You need [Decky Loader](https://decky.xyz). In Decky's settings, turn on **Devel
 **Easy way:** open the **Developer** tab, paste this into **Install Plugin from URL** and confirm:
 
 ```text
-https://github.com/Fadel2000gazal/price-check/releases/latest/download/PriceCheck.zip
+https://github.com/Fadel2000gazal/decky-price-tracker/releases/latest/download/DeckyPriceTracker.zip
 ```
 
-**With [Decky Direct Updater](https://github.com/nukeador/deckyup):** press its search icon, type `Fadel2000gazal/price-check` and choose **Install**.
+**With [Decky Direct Updater](https://github.com/nukeador/deckyup):** press its search icon, type `Fadel2000gazal/decky-price-tracker` and choose **Install**.
 
 ## How to update
 Decky Direct Updater finds new versions by itself and shows an **Update** button. Without it, install from the same address again. Your settings stay.
 
+**Coming from Price Check (0.4.2 or older)?** This is the same plugin with a new name. Uninstall Price Check in Decky first, then install this one.
+
 ## What the box shows
+I love how SteamDB's price tracker looks, so I wanted this to look like it. It is not made by SteamDB and has no connection to them.
+
 - Today's price, when the sale ends, the lowest saved price, the sale before this one and the next big Steam sale.
 - A graph. Select a point with the controller or your finger to see the sale, price and dates.
-- A list of past sales, other versions of the game, and a button for the full history on SteamDB.
+- A list of past sales with their names (like Winter Sale), dates and prices, other versions of the game, and a button for the full history on SteamDB.
 
 ## Where prices come from
 - Price now: Steam.

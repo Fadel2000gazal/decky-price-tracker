@@ -595,7 +595,7 @@
 `;
   // ---------- Where prices come from ----------
   const VERSION = '0.4.3'; // the same as in package.json; build.sh checks it
-  const GITHUB = 'https://github.com/Fadel2000gazal/price-check';
+  const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   let api;
   let settings = { ...DEFAULTS };
   const cache = new Map();
@@ -647,7 +647,7 @@
         return all.length ? all : null;
       } catch (e) {
         if (!saved.length) throw e;
-        console.error('[Price Check]', e);
+        console.error('[Decky Price Tracker]', e);
         return saved;
       }
     });
@@ -751,18 +751,22 @@
     app_id: key.replace(/^app\//, ''), country, point: { t: Date.now(), currency: region(country), price: now.price, regular: now.regular, cut: now.cut, end: now.end, kind: now.kind }
   });
 
-  async function buildReport(key, s) {
-    const [items, archive] = await Promise.all([
-      steamItems([key], s.country),
-      archivePrices(key, s.country).catch((e) => { console.error('[Price Check]', e); return undefined; })
-    ]);
-    const item = items.get(key);
+  // "early" gets a box without past prices when those are slow, so the price of today never waits for them.
+  async function buildReport(key, s, early) {
+    const slow = new Promise((done) => setTimeout(done, 2500, true));
+    const past = archivePrices(key, s.country).catch((e) => { console.error('[Decky Price Tracker]', e); return undefined; });
+    const item = (await steamItems([key], s.country)).get(key);
     const best = item?.best_purchase_option;
     let seen = [];
     if (best && +best.final_price_in_cents > 0) {
       try { seen = (await record(key, s.country, readOption(best))).filter((p) => p.currency === region(s.country)); }
-      catch (e) { console.error('[Price Check]', e); }
+      catch (e) { console.error('[Decky Price Tracker]', e); }
     }
+    if (early && await Promise.race([past.then(() => false), slow])) {
+      const first = makeReport(key, item, null, seen, s, Date.now());
+      if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
+    }
+    const archive = await past;
     const report = makeReport(key, item, archive || null, seen, s, Date.now());
     if (archive === undefined && report.note) report.note = 'Past prices could not be loaded now. Showing only what this plugin saved. ' + report.note;
     return report;
@@ -787,11 +791,11 @@
   const statusListeners = new Set();
   const setState = (text) => { if (text !== statusText) { statusText = text; statusListeners.forEach((f) => f(text)); } };
 
-  // Every 2 seconds: find open store pages and make sure the box is on them.
+  // Every second while the store is open, else every 2 seconds: find open store pages and make sure the box is on them.
   // The Python part talks to the page, because newer browsers block that connection from here.
   function watchStore() {
     const tabs = new Map(); // tab id -> { key, busy, retry }
-    let running = true, timer = null;
+    let running = true, timer = null, open = false;
     const evaluate = (id, code) => call('page_eval', { tab_id: id, code });
     const draw = (id, report) => evaluate(id, `(${drawBox})(${JSON.stringify(report)},${JSON.stringify(CSS)},${placeBox})`);
 
@@ -811,12 +815,12 @@
         // Gaming Mode already has the ProtonDB Badges plugin, so the normal store is the default place.
         if (s.proton === 'desktop' && await inGamingMode(id)) s.proton = 'off';
         if (s.proton !== 'off' && tab.key.startsWith('app/')) {
-          protonRating(tab.key).then((p) => { if (alive()) tab.proton = protonCode(tab.key, p); }).catch((e) => console.error('[Price Check]', e));
+          protonRating(tab.key).then((p) => { if (alive()) tab.proton = protonCode(tab.key, p); }).catch((e) => console.error('[Decky Price Tracker]', e));
         }
         let report;
-        try { report = await buildReport(tab.key, s); }
+        try { report = await buildReport(tab.key, s, async (first) => { if (alive()) await draw(id, first); }); }
         catch (e) {
-          console.error('[Price Check]', e);
+          console.error('[Decky Price Tracker]', e);
           report = { key: tab.key, position: s.position, message: 'Could not load prices. Trying again soon.' };
           tab.retry = Date.now() + 30000;
         }
@@ -842,7 +846,8 @@
         else {
           const list = JSON.parse(await call('get_tabs')).filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
           for (const id of [...tabs.keys()]) if (!list.some((t) => t.id === id)) tabs.delete(id);
-          if (!list.length) setState('Waiting for the Steam store to open.');
+          open = list.length > 0;
+          if (!open) setState('Waiting for the Steam store to open.');
           for (const t of list) {
             const m = /^\/(app|sub|bundle)\/(\d+)/.exec(new URL(t.url).pathname);
             let tab = tabs.get(t.id);
@@ -868,7 +873,7 @@
       } catch (e) {
         setState('Cannot reach the store page: ' + String(e.message || e).slice(0, 120));
       }
-      if (running) timer = setTimeout(tick, 2000);
+      if (running) timer = setTimeout(tick, open ? 1000 : 2000);
     };
     const REMOVE = "document.getElementById('pricecheck-box')?.remove();document.getElementById('pricecheck-proton')?.remove()";
     const removeBoxes = () => {
@@ -876,7 +881,7 @@
       tabs.clear();
     };
     tick();
-    const daily = () => dailyCheck().catch((e) => console.error('[Price Check]', e));
+    const daily = () => dailyCheck().catch((e) => console.error('[Decky Price Tracker]', e));
     const first = setTimeout(daily, 60000), hourly = setInterval(daily, 3600000);
     return {
       refresh: removeBoxes, // the next look draws them again with the new settings
@@ -889,7 +894,7 @@
   async function save(change) {
     settings = { ...settings, ...change };
     listeners.forEach((f) => f(settings));
-    try { await call('save_settings', { values: settings }); } catch (e) { console.error('[Price Check]', e); }
+    try { await call('save_settings', { values: settings }); } catch (e) { console.error('[Decky Price Tracker]', e); }
     watcher?.refresh();
   }
 
@@ -947,7 +952,7 @@
       h(DFL.PanelSection, { title: 'About' },
         row(h('div', { style: { background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, padding: '12px 14px', fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
           h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 } },
-            h('b', { style: { fontSize: 16, color: '#fff' } }, 'Price Check'), h('span', { style: { opacity: .75 } }, 'Version ' + VERSION)),
+            h('b', { style: { fontSize: 16, color: '#fff' } }, 'Decky Price Tracker'), h('span', { style: { opacity: .75 } }, 'Version ' + VERSION)),
           h('div', null, 'By Fadel2000gazal. Free and open source.'),
           h('div', { style: { marginTop: 6, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code, because I am a complete beginner. Expect mistakes. Anyone can use it or make it better.')), 'about'),
         link('GitHub page', GITHUB),
@@ -960,10 +965,10 @@
     let gone = false;
     call('get_settings')
       .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; listeners.forEach((f) => f(settings)); })
-      .catch((e) => console.error('[Price Check]', e))
+      .catch((e) => console.error('[Decky Price Tracker]', e))
       .finally(() => { if (!gone) watcher = watchStore(); });
     return {
-      title: h('div', { className: DFL.staticClasses?.Title }, 'Price Check'),
+      title: h('div', { className: DFL.staticClasses?.Title }, 'Decky Price Tracker'),
       content: h(Panel),
       icon: h('svg', { viewBox: '0 0 24 24', width: '1em', height: '1em', fill: 'none', stroke: 'currentColor', strokeWidth: 2.5 }, h('path', { d: 'M3 5v16h18M7 9h4v5h4v4h5' })),
       onDismount() { gone = true; watcher?.stop(); watcher = null; }
