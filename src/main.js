@@ -238,7 +238,6 @@
     back: [448, 'M257.5 445.1l-22.2 22.2c-9.4 9.4-24.6 9.4-33.9 0L7 273c-9.4-9.4-9.4-24.6 0-33.9L201.4 44.7c9.4-9.4 24.6-9.4 33.9 0l22.2 22.2c9.5 9.5 9.3 25-.4 34.3L136.6 216H424c13.3 0 24 10.7 24 24v32c0 13.3-10.7 24-24 24H136.6l120.5 114.8c9.8 9.3 10 24.8.4 34.3z'],
     info: [512, 'M256 8C119.043 8 8 119.083 8 256c0 136.997 111.043 248 248 248s248-111.003 248-248C504 119.083 392.957 8 256 8zm0 110c23.196 0 42 18.804 42 42s-18.804 42-42 42-42-18.804-42-42 18.804-42 42-42zm56 254c0 6.627-5.373 12-12 12h-88c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h12v-64h-12c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h64c6.627 0 12 5.373 12 12v100h12c6.627 0 12 5.373 12 12v24z'],
     github: [496, 'M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z'],
-    globe: [496, 'M336.5 160C322 70.7 287.8 8 248 8s-74 62.7-88.5 152h177zM152 256c0 22.2 1.2 43.5 3.3 64h185.3c2.1-20.5 3.3-41.8 3.3-64s-1.2-43.5-3.3-64H155.3c-2.1 20.5-3.3 41.8-3.3 64zm324.7-96c-28.6-67.9-86.5-120.4-158-141.6 24.4 33.8 41.2 84.7 50 141.6h108zM177.2 18.4C105.8 39.6 47.8 92.1 19.3 160h108c8.7-56.9 25.5-107.8 49.9-141.6zM487.4 192H372.7c2.1 21 3.3 42.5 3.3 64s-1.2 43-3.3 64h114.6c5.5-20.5 8.6-41.8 8.6-64s-3.1-43.5-8.5-64zM120 256c0-21.5 1.2-43 3.3-64H8.6C3.2 212.5 0 233.8 0 256s3.2 43.5 8.6 64h114.6c-2-21-3.2-42.5-3.2-64zm39.5 96c14.5 89.3 48.7 152 88.5 152s74-62.7 88.5-152h-177zm159.3 141.6c71.4-21.2 129.4-73.7 158-141.6h-108c-8.8 56.9-25.6 107.8-50 141.6zM19.3 352c28.6 67.9 86.5 120.4 158 141.6-24.4-33.8-41.2-84.7-50-141.6h-108z'],
     bug: [512, 'M511.988 288.9c-.478 17.43-15.217 31.1-32.653 31.1H424v16c0 21.864-4.882 42.584-13.6 61.145l60.228 60.228c12.496 12.497 12.496 32.758 0 45.255-12.498 12.497-32.759 12.496-45.256 0l-54.736-54.736C345.886 467.965 314.351 480 280 480V236c0-6.627-5.373-12-12-12h-24c-6.627 0-12 5.373-12 12v244c-34.351 0-65.886-12.035-90.636-32.108l-54.736 54.736c-12.498 12.497-32.759 12.496-45.256 0-12.496-12.497-12.496-32.758 0-45.255l60.228-60.228C92.882 378.584 88 357.864 88 336v-16H32.666C15.23 320 .491 306.33.013 288.9-.484 270.816 14.028 256 32 256h56v-58.745l-46.628-46.628c-12.496-12.497-12.496-32.758 0-45.255 12.498-12.497 32.758-12.497 45.256 0L141.255 160h229.489l54.627-54.627c12.498-12.497 32.758-12.497 45.256 0 12.496 12.497 12.496 32.758 0 45.255L424 197.255V256h56c17.972 0 32.484 14.816 31.988 32.9zM257 0c-61.856 0-112 50.144-112 112h224C369 50.144 318.856 0 257 0z'],
     coffee: [640, 'M192 384h192c53 0 96-43 96-96h32c70.6 0 128-57.4 128-128S582.6 32 512 32H120c-13.3 0-24 10.7-24 24v232c0 53 43 96 96 96zM512 96c35.3 0 64 28.7 64 64s-28.7 64-64 64h-32V96h32zm47.7 384H48.3c-47.6 0-61-64-36-64h583.3c25 0 11.8 64-35.9 64z']
   };
@@ -253,10 +252,11 @@
     React.useEffect(() => { listeners.add(set); set(settings); return () => { listeners.delete(set); }; }, []);
     const row = (child, k) => h(DFL.PanelSectionRow, { key: k }, child);
     const toggle = (name, label, description) => row(h(DFL.ToggleField, { label, description, checked: !!s[name], onChange: (v) => save({ [name]: v }) }), name);
-    const link = (icon, text, url) => row(h(DFL.ButtonItem, { layout: 'below', onClick: () => {
+    const visit = (url) => {
       DFL.Navigation?.CloseSideMenus?.();
       DFL.Navigation?.NavigateToExternalWeb?.(url);
-    } }, withIcon(icon, text)), text);
+    };
+    const link = (icon, text, url) => row(h(DFL.ButtonItem, { layout: 'below', onClick: () => visit(url) }, withIcon(icon, text)), text);
     const page = (icon, text, open) => row(h(DFL.ButtonItem, { layout: 'below', onClick: () => setAbout(open) }, withIcon(icon, text)), text);
     // "wide" puts the menu under its name, so long choices are not cut off.
     const pick = (name, label, options, description, wide) => row(h(DFL.DropdownItem, {
@@ -267,12 +267,14 @@
       row(h('div', { style: { fontSize: 15, lineHeight: 1.45, padding: '4px 0 8px' } },
         h('div', null, `Decky Price Tracker v${VERSION}. Shows Steam prices and past sales for your country on store pages.`),
         h('div', null, 'Made by: Fadel2000gazal'),
-        h('div', { style: { marginTop: 8, fontSize: 13, opacity: .75 } }, 'Vibe coded: an AI (Claude) wrote all the code, because I am a complete beginner. Free and open source, so anyone can use it or make it better.')), 'about'),
+        h('div', { style: { marginTop: 8, fontSize: 13, opacity: .75 } }, 'Vibe coded: an AI (Claude) wrote all the code. Free and open source, so anyone can use it or make it better.')), 'about'),
       link('github', 'View on GitHub', GITHUB),
       link('bug', 'Report a problem', GITHUB + '/issues'),
-      row(h('div', { style: { fontSize: 13, lineHeight: 1.45, padding: '4px 0 8px' } },
-        'Past prices come from Open-SteamDB, a free archive by LOVAHE. If you like seeing them, please visit and support that project too.'), 'thanks'),
-      link('globe', 'Visit Open-SteamDB', 'https://steam.s-db.org/'),
+      row(h('div', { style: { fontSize: 13, lineHeight: 1.45, padding: '4px 0' } },
+        'Past prices come from Open-SteamDB, a free archive by LOVAHE. Please support these websites too:',
+        h(DFL.Focusable, { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }, 'flow-children': 'grid' },
+          [['Open-SteamDB', 'https://steam.s-db.org/'], ['SteamDB', 'https://steamdb.info/'], ['IsThereAnyDeal', 'https://isthereanydeal.com/'], ['GG.deals', 'https://gg.deals/']]
+            .map(([name, url]) => h(DFL.DialogButton, { key: name, style: { minWidth: 0, padding: '8px 4px', fontSize: 13 }, onClick: () => visit(url) }, name)))), 'sites'),
       DONATE && link('coffee', 'Buy me a coffee', DONATE));
     return h(React.Fragment, null,
       h(DFL.PanelSection, { title: 'Main' },
