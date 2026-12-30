@@ -176,7 +176,7 @@
     }
     const archive = await past;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
-    if (archive === undefined && report.note) report.note = 'Past prices could not be loaded now. Showing only what this plugin saved. ' + report.note;
+    if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
 

@@ -94,7 +94,7 @@
     // Middle: graph with a real button on every price change, so the controller and touch can pick them
     const graph = r.showGraph && make('div', 'pc-graph');
     const sales = r.showList && make('div', 'pc-sales');
-    // Zoom: buttons for the controller and touch, or drag over the graph with a finger or mouse.
+    // Zoom and move: buttons for the controller, or fingers and mouse on the graph.
     const chart = graph && make('div', 'pc-chart');
     const view = { from: 0, to: 0, min: 0, dot: null };
     const move = (from, to) => {
@@ -121,29 +121,48 @@
         bar.append(b);
       });
       chart.append(graph, bar);
-      let start = null, mark = null;
-      const x = (e) => { const g = graph.getBoundingClientRect(); return Math.min(Math.max((e.clientX - g.left) / g.width * 100, 0), 100); };
-      const time = (n) => view.from + Math.min(Math.max((n - 2) / 95, 0), 1) * (view.to - view.from);
-      const stop = () => { start = null; if (mark) mark.remove(); mark = null; };
-      graph.addEventListener('pointerdown', (e) => { if (e.isPrimary && !e.button) start = x(e); });
+      // On the graph itself: drag to move, pinch to zoom, press to see the price of that day.
+      // The mouse wheel alone still scrolls the page; with Ctrl it zooms.
+      const x = (e) => { const g = graph.getBoundingClientRect(); return (e.clientX - g.left) / g.width * 100; };
+      const fingers = new Map();
+      let base = null, moved = false;
+      const rebase = () => { base = { from: view.from, to: view.to, at: [...fingers.values()] }; };
+      const timeAt = (n, v) => v.from + (n - 2) / 95 * (v.to - v.from);
+      graph.addEventListener('pointerdown', (e) => {
+        if (e.button || fingers.size > 1) return;
+        if (!fingers.size) moved = false;
+        fingers.set(e.pointerId, x(e));
+        rebase();
+      });
       graph.addEventListener('pointermove', (e) => {
-        if (start === null || !e.isPrimary) return;
-        const n = x(e);
-        if (!mark) {
-          if (Math.abs(n - start) < 4) return;
-          mark = make('div', 'pc-mark');
-          graph.append(mark);
-          graph.setPointerCapture(e.pointerId);
+        if (!fingers.has(e.pointerId)) return;
+        fingers.set(e.pointerId, x(e));
+        const now = [...fingers.values()], was = base.at;
+        if (!moved) {
+          if (now.length < 2 && Math.abs(now[0] - was[0]) < 2) return;
+          moved = true;
         }
-        mark.style.left = Math.min(start, n) + '%';
-        mark.style.width = Math.abs(n - start) + '%';
+        graph.setPointerCapture(e.pointerId);
+        const middle = (l) => l.reduce((sum, n) => sum + n, 0) / l.length;
+        const wide = (l) => Math.max(Math.abs(l[0] - l[1]), 3);
+        const span = Math.max((base.to - base.from) * (now.length > 1 ? wide(was) / wide(now) : 1), 3 * 864e5);
+        const from = timeAt(middle(was), base) - (middle(now) - 2) / 95 * span;
+        move(from, from + span);
       });
-      graph.addEventListener('pointerup', (e) => {
-        const from = start, wide = !!mark, n = x(e);
-        stop();
-        if (wide) move(time(Math.min(from, n)), time(Math.max(from, n)));
-      });
-      graph.addEventListener('pointercancel', stop);
+      const up = (e) => {
+        if (!fingers.delete(e.pointerId)) return;
+        if (e.type === 'pointerup' && !moved && !fingers.size) view.press(timeAt(x(e), view));
+        rebase();
+      };
+      graph.addEventListener('pointerup', up);
+      graph.addEventListener('pointercancel', up);
+      graph.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        const at = timeAt(x(e), view), by = e.deltaY > 0 ? 1.25 : 0.8, span = Math.max((view.to - view.from) * by, 3 * 864e5);
+        const from = at - (at - view.from) / (view.to - view.from) * span;
+        move(from, from + span);
+      }, { passive: false });
       main.append(chart);
     }
     if (sales) main.append(sales);
@@ -228,6 +247,7 @@
       graph.append(row);
       const kept = list.findIndex((p) => p.t === view.dot);
       pick(kept < 0 ? list.length - 1 : kept);
+      view.press = (t) => pick(Math.max(list.findLastIndex((p) => p.t <= t), 0));
       view.from = t0;
       view.to = t1;
       // Only looks switched off, so the controller does not lose its place.
@@ -422,7 +442,6 @@
 #pricecheck-box .pc-zoom{display:flex;gap:6px;margin-top:6px}
 #pricecheck-box .pc-tool{flex:1 1 0;min-height:34px;padding:4px 10px;border-radius:2px;background:#ffffff26;font-size:16px;font-weight:700}
 #pricecheck-box .pc-tool.pc-off{opacity:.35}
-#pricecheck-box .pc-mark{position:absolute;top:0;bottom:0;background:#1a9fff55;border:solid #1a9fff;border-width:0 1px;pointer-events:none}
 #pricecheck-box .pc-graph{touch-action:pan-y;user-select:none;position:relative;height:190px;background:#0000004d;border-radius:2px;overflow:hidden}
 #pricecheck-box svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pricecheck-box path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -455,7 +474,7 @@
 #pricecheck-box .pc-proton{background:var(--pc-tier,#ffffff26);color:var(--pc-tier-text,#fff)}
 #pricecheck-box .pc-sites{display:grid;gap:4px;margin-top:12px}
 #pricecheck-box .pc-site{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:4px 12px;width:100%;padding:6px 10px;border-radius:2px;background:#0000004d;text-align:left}
-#pricecheck-box .pc-note{margin-top:8px;color:#a9b6c6;font-size:11px}
+#pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:560px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:210px}#pricecheck-box .pc-sales{grid-column:1/-1}#pricecheck-box .pc-main>:last-child:nth-child(2){grid-column:auto}}
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;

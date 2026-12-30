@@ -107,6 +107,13 @@
     } catch (e) { return ''; }
   }
 
+  // Says where the prices come from, and why they start on that day.
+  function noteText(archive, page, since, whole) {
+    if (archive) return 'Past prices come from Open-SteamDB.' + (whole ? '' : ` They start on ${since} because Open-SteamDB is new and has no older prices to show.`);
+    return (page === 'missing' ? 'Open-SteamDB does not track this game yet, so there are no past prices.' : 'There are no past prices for this yet.') +
+      ` This plugin started saving the price from Steam on ${since}, and saves it again each time you open this page.`;
+  }
+
   // Website buttons: the one picked as main comes first and is blue.
   function makeLinks(key, s, page) {
     const app = key.startsWith('app/'), own = app && ownSite(s.ownUrl);
@@ -230,7 +237,7 @@
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
       sites: s.siteShark || s.siteGg || s.siteItad,
-      note: (archive ? 'Past prices come from Open-SteamDB, a free public archive. The price now comes from Steam.' : 'Prices come from Steam and are saved each time you open this page.' + (page === 'missing' ? ' Open-SteamDB does not follow this game yet.' : '')) + (whole ? '' : ` History starts ${since}.`)
+      note: noteText(archive, page, since, whole)
     };
   }
 
