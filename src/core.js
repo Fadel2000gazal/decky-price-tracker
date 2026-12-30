@@ -129,9 +129,9 @@
   }
 
   // The short line at the top of the box, only when older prices are missing.
-  function topText(archive, page, since, whole) {
-    if (archive) return whole ? '' : `No prices from before ${since}`;
-    return page === 'missing' ? 'No older prices: Open-SteamDB does not track this game yet' : 'No older prices for this yet';
+  function topText(archive, since, whole) {
+    if (archive) return whole ? '' : `Past prices start on ${since}`;
+    return 'No past prices yet';
   }
 
   // Website buttons: the green one to ask for a missing game first, then the one picked as main, which is blue.
@@ -235,7 +235,7 @@
     };
     const when = (p, i) => {
       const end = until(i), from = (p.late ? 'by ' : '') + date(p.t);
-      if (!end) return p.cut && p.end ? (p.late ? `Seen ${date(p.t)}, ends ${date(p.end)}` : `${from} to ${date(p.end)}`) : `Since ${date(p.t)}`;
+      if (!end) return p.cut && p.end ? (p.late ? `On sale until ${date(p.end)}` : `${from} to ${date(p.end)}`) : `Since ${date(p.t)}`;
       return `${from} to ${date(end)}, ${plural(Math.max(1, Math.round((end - p.t) / DAY)), p.late)}`;
     };
     const editions = [];
@@ -256,7 +256,7 @@
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
-      top: topText(archive, page, since, whole),
+      top: topText(archive, since, whole),
       note: noteText(archive, page, since, whole)
     };
   }

@@ -114,7 +114,7 @@
     let archive = await past;
     if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
-    if (archive === undefined && report.note) report.top = 'Older prices could not be loaded now';
+    if (archive === undefined && report.note) report.top = 'Past prices did not load';
     if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
