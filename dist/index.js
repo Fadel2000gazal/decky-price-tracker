@@ -980,7 +980,8 @@
           h('div', null, h('b', null, 'Price now: '), 'Steam.'),
           h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
       h(DFL.PanelSection, null, page('info', 'About', true),
-        row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code. Expect mistakes.'), 'vibe')));
+        // It can be selected, so the controller can scroll all the way down to it.
+        row(h(DFL.Focusable, { onActivate() {}, style: { fontSize: 13, lineHeight: 1.45, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code. Expect mistakes.'), 'vibe')));
   }
 
   return (serverApi) => {
