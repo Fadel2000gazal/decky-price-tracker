@@ -1,13 +1,11 @@
-"""Price Check backend: stores settings and the real prices seen on each visit."""
+"""Decky Price Tracker backend: stores settings and the real prices seen on each visit."""
 import asyncio
 import base64
 import json
 import os
 import re
-import ssl
 import struct
 import time
-import urllib.error
 import urllib.request
 
 DIR = os.environ["DECKY_PLUGIN_SETTINGS_DIR"]
@@ -138,18 +136,12 @@ class Plugin:
         rows = [(p[-1].get("last", p[-1]["t"]), k) for k, p in _read("seen.json").items() if p]
         return [k for t, k in sorted(rows, reverse=True)[:300] if t < old]
 
-    async def download(self, url):
-        """Fetch one archive file. Used only when the browser part is blocked."""
-        if not url.startswith("https://raw.githubusercontent.com/LOVAHE/Open-SteamDB/"):
-            raise ValueError("address not allowed")
-
-        def load():
-            certs = next((c for c in ("/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem") if os.path.exists(c)), None)
-            try:
-                with urllib.request.urlopen(url, timeout=20, context=ssl.create_default_context(cafile=certs)) as r:
-                    return base64.b64encode(r.read()).decode()
-            except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    return None
-                raise
-        return await asyncio.get_running_loop().run_in_executor(None, load)
+    async def price_history(self, name, points):
+        """Keep past prices found online; return all of them for this item, oldest first."""
+        data = _read("history.json")
+        known = {p["t"]: p for p in data.get(name, [])}
+        if any(p["t"] not in known for p in points):
+            known.update({p["t"]: p for p in points})
+            data[name] = sorted(known.values(), key=lambda p: p["t"])
+            _write("history.json", data)
+        return data.get(name, [])

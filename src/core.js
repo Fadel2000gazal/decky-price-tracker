@@ -96,6 +96,18 @@
     return format === 'MDY' ? `${M}/${D}/${Y}` : format === 'YMD' ? `${Y}-${M}-${D}` : `${D}/${M}/${Y}`;
   };
 
+  // Open-SteamDB counts a bundle's fixed discount as part of the sale: 82% where Steam says 80%.
+  // Steam's full price today shows how big the fixed part is, so it can be taken out again.
+  function bundlePoints(points, now) {
+    const full = points.length ? points[points.length - 1].regular : 0;
+    const share = full >= now.regular && now.regular > 0 ? now.regular / full : 1;
+    return points.map((p) => {
+      const regular = Math.max(p.price, Math.round(p.regular * share * 100) / 100);
+      const cut = Math.round((1 - p.price / regular) * 100);
+      return { ...p, regular: cut ? regular : p.price, cut };
+    });
+  }
+
   function makeReport(key, item, archive, seen, s, time) {
     const base = { key, position: s.position };
     const best = item && item.success === 1 ? item.best_purchase_option : null;
@@ -104,7 +116,7 @@
       return { ...base, message: item?.is_free || (best && +best.final_price_in_cents === 0) ? 'Free on Steam.' : `Steam shows no price for this in ${place}.` };
     }
     const now = readOption(best);
-    const points = mergePoints(archive || [], seen, now, time);
+    const points = mergePoints(key.startsWith('bundle/') ? bundlePoints(archive || [], now) : archive || [], seen, now, time);
     const current = points[points.length - 1];
     const first = points[0].t;
     const money = moneyWriter(best.formatted_final_price);

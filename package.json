@@ -1,12 +1,12 @@
 {
-  "name": "price-check",
-  "version": "0.4.2",
-  "description": "Shows Steam's own price history in your country, with past sales, on game, DLC and package pages. Vibe coded: written with AI.",
+  "name": "decky-price-tracker",
+  "version": "0.4.3",
+  "description": "Shows Steam's own price history and past sales in your country on game, DLC and package pages. Vibe coded: written with AI.",
   "author": "Fadel2000gazal",
   "main": "dist/index.js",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Fadel2000gazal/price-check"
+    "url": "https://github.com/Fadel2000gazal/decky-price-tracker"
   }
 }

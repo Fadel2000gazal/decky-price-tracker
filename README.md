@@ -1,4 +1,4 @@
-# Price Check
+# Decky Price Tracker
 
 > ## ⚠️ This whole plugin is vibe coded
 > I would rather it wasn't. But I'm not a programmer, I'm a complete beginner, and I wanted to fix this problem, so I did what I could: I used AI. **An AI (Claude) wrote the plugin's code and this page.** The ideas and decisions are mine.
@@ -20,23 +20,27 @@ You need [Decky Loader](https://decky.xyz). In Decky's settings, turn on **Devel
 **Easy way:** open the **Developer** tab, paste this into **Install Plugin from URL** and confirm:
 
 ```text
-https://github.com/Fadel2000gazal/price-check/releases/latest/download/PriceCheck.zip
+https://github.com/Fadel2000gazal/decky-price-tracker/releases/latest/download/DeckyPriceTracker.zip
 ```
 
-**With [Decky Direct Updater](https://github.com/nukeador/deckyup):** press its search icon, type `Fadel2000gazal/price-check` and choose **Install**.
+**With [Decky Direct Updater](https://github.com/nukeador/deckyup):** press its search icon, type `Fadel2000gazal/decky-price-tracker` and choose **Install**.
 
 ## How to update
 Decky Direct Updater finds new versions by itself and shows an **Update** button. Without it, install from the same address again. Your settings stay.
 
+**Coming from Price Check (0.4.2 or older)?** This is the same plugin with a new name. Uninstall Price Check in Decky first, then install this one.
+
 ## What the box shows
+I love how SteamDB's price tracker looks, so I wanted this to look like it. It is not made by SteamDB and has no connection to them.
+
 - Today's price, when the sale ends, the lowest saved price, the sale before this one and the next big Steam sale.
 - A graph. Select a point with the controller or your finger to see the sale, price and dates.
-- A list of past sales, other versions of the game, and a button for the full history on SteamDB.
+- A list of past sales with their names (like Winter Sale), dates and prices, other versions of the game, and a button for the full history on SteamDB.
 
 ## Where prices come from
 - Price now: Steam.
-- Past prices of games: [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026, so the history is still short. It is not made by SteamDB.
-- DLC, packages and other games: the price is saved each time you open the page. Turn on "Check opened pages daily" to save it once a day.
+- Past prices of games, DLC and bundles: the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026 and gives the last few price changes, so the history is still short. The plugin keeps them on your Deck, so the history grows. Open-SteamDB is not made by Valve, Steam or SteamDB.
+- Packages, and anything Open-SteamDB does not follow: the price is saved each time you open the page. Turn on "Check opened pages daily" to save it once a day.
 
 Nothing is taken from SteamDB. Their rules do not allow it.
 
@@ -68,11 +72,11 @@ AI learns from other people's code, and I can't always tell where something came
 I vibe code a lot, but I'm trying to learn. I only post things that fix an inconvenience I had myself.
 
 ## Who made this
-- **Code: 100% Claude**, an AI made by Anthropic (except brotli.js, see below). Claude also wrote this page.
+- **Code: 100% Claude**, an AI made by Anthropic. Claude also wrote this page.
 - **Me:** the idea, the decisions and trying it on a real Steam Deck.
 
 GitHub shows my account on the files because they were uploaded from it.
 
 ## Changing the code
 The parts are in `src`. Run `sh src/build.sh` to join them into `dist/index.js`.
-The code is vibe coded (written by AI) and under the MIT License. The one part that isn't is brotli.js 2.2.0 by Devon Govett (also MIT License), which is included.
+The code is vibe coded (written by AI) and under the MIT License.
