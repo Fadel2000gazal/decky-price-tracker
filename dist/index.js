@@ -956,8 +956,6 @@
             .map(([name, url]) => h(DFL.DialogButton, { key: name, style: { minWidth: 0, padding: '8px 4px', fontSize: 13 }, onClick: () => visit(url) }, name)))), 'sites'),
       DONATE && link('coffee', 'Buy me a coffee', DONATE));
     return h(React.Fragment, null,
-      h(DFL.PanelSection, null,
-        row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code. Expect mistakes.'), 'vibe')),
       h(DFL.PanelSection, { title: 'Main' },
         toggle('enabled', 'Show on store pages', 'Status: ' + state),
         pick('country', 'Country', [['auto', 'Automatic'], ...Object.entries(COUNTRIES).sort((a, b) => a[1].localeCompare(b[1]))], 'The country of your Steam account.', true),
@@ -981,7 +979,8 @@
           h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
           h('div', null, h('b', null, 'Price now: '), 'Steam.'),
           h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
-      h(DFL.PanelSection, null, page('info', 'About', true)));
+      h(DFL.PanelSection, null, page('info', 'About', true),
+        row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code. Expect mistakes.'), 'vibe')));
   }
 
   return (serverApi) => {
