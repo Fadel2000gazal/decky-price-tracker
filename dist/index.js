@@ -821,6 +821,23 @@
     } catch (e) { console.error('[Decky Price Tracker]', e); }
   }
 
+  // Steam's own "web browser" controls: the right trackpad moves the mouse without holding the Steam button.
+  // Only while the Open-SteamDB page is in front, so menus and the rest of Steam keep their normal controls.
+  let padOn = false;
+  const menuOpen = () => {
+    const menus = DFL.Router?.WindowStore?.GamepadUIMainWindowInstance?.MenuStore;
+    return !!(menus?.GetOpenSideMenu?.() ?? menus?.m_eOpenSideMenu);
+  };
+  function trackpad(on) {
+    try {
+      const main = DFL.Router?.WindowStore?.GamepadUIMainWindowInstance; // only in Gaming Mode
+      if (!on && !padOn) return;
+      if (on && (!main || (main.VirtualKeyboardManager || main.m_VirtualKeyboardManager)?.IsShowingVirtualKeyboard?.Value)) return; // the keyboard has its own controls
+      window.SteamClient?.Input?.SetWebBrowserActionset?.(on);
+      padOn = on;
+    } catch (e) { console.error('[Decky Price Tracker]', e); }
+  }
+
   function watchStore() {
     const tabs = new Map(); // tab id -> { key, busy, retry }
     let running = true, timer = null, open = false;
@@ -857,9 +874,14 @@
     };
     const tick = async () => {
       try {
-        if (!settings.enabled) setState('Turned off.');
+        if (!settings.enabled) { trackpad(false); setState('Turned off.'); }
         else {
           const all = JSON.parse(await call('get_tabs'));
+          let front = false;
+          for (const t of all) {
+            if (t.url?.startsWith('https://steam.s-db.org/')) front = await evaluate(t.id, "document.visibilityState==='visible'").catch(() => false) === true || front;
+          }
+          if (running) trackpad(front && !menuOpen());
           for (const t of all) {
             if (!t.url?.startsWith('https://steam.s-db.org/request?id=')) continue;
             const v = String(await evaluate(t.id, `(${fillRequest})(${JSON.stringify(settings.email)})`).catch(() => ''));
@@ -894,6 +916,7 @@
           }
         }
       } catch (e) {
+        trackpad(false);
         setState('Cannot reach the store page: ' + String(e.message || e).slice(0, 120));
       }
       if (running) timer = setTimeout(tick, open ? 1000 : 2000);
@@ -906,7 +929,7 @@
     tick();
     return {
       refresh: removeBoxes, // the next look draws them again with the new settings
-      stop: () => { running = false; clearTimeout(timer); removeBoxes(); }
+      stop: () => { running = false; clearTimeout(timer); trackpad(false); removeBoxes(); }
     };
   }
 
