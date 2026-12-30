@@ -36,12 +36,12 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 - Today's price, when the sale ends, the lowest saved price, the sale before this one and the next big Steam sale.
 - A graph you can zoom: pinch or use the buttons under it, and drag to move. Press or select a point with the controller or your finger to see the sale, price and dates.
 - A list of past sales with their names (like Winter Sale), dates and prices, other versions of the game, and buttons for the full history on SteamDB and the game's page on Open-SteamDB.
-- If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. Type your email the first time. The plugin remembers it on your Deck and fills it in next time, so you only press **Send**. You can clear it in the plugin settings. Please ask only for games you really want.
+- If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. Type your email the first time. The plugin remembers it on your Deck and fills it in next time, so you only press **Send**. After that, you can remove it in the plugin settings. Please ask only for games you really want.
 
 ## Where prices come from
 - Price now: Steam.
 - Past prices of games, DLC and bundles: the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026 and gives the last few price changes, so the history is still short. The plugin keeps them on your Deck, so the history grows. Open-SteamDB is not made by Valve, Steam or SteamDB.
-- Packages, and anything Open-SteamDB does not follow: the price is saved each time you open the page. Turn on "Check opened pages daily" to save it once a day.
+- Packages, and anything Open-SteamDB does not follow: the price is saved each time you open the page.
 
 Nothing is taken from SteamDB. Their rules do not allow it.
 

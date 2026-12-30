@@ -5,7 +5,6 @@ import json
 import os
 import re
 import struct
-import time
 import urllib.request
 
 DIR = os.environ["DECKY_PLUGIN_SETTINGS_DIR"]
@@ -129,12 +128,6 @@ class Plugin:
                 points.append({**point, "last": point["t"]})
                 _write("seen.json", data)
         return points
-
-    async def daily_keys(self):
-        """Opened pages whose price was not looked at in the last day (newest 300)."""
-        old = time.time() * 1000 - 72000000
-        rows = [(p[-1].get("last", p[-1]["t"]), k) for k, p in _read("seen.json").items() if p]
-        return [k for t, k in sorted(rows, reverse=True)[:300] if t < old]
 
     async def price_history(self, name, points):
         """Keep past prices found online; return all of them for this item, oldest first."""

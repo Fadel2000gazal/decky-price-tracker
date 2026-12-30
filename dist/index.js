@@ -3,28 +3,41 @@
   const h = React.createElement;
   // ---------- Options ----------
   const COUNTRIES = {
-    SA: 'Saudi Arabia', AE: 'United Arab Emirates', KW: 'Kuwait', QA: 'Qatar', BH: 'Bahrain', OM: 'Oman',
-    AR: 'Argentina', AU: 'Australia', AT: 'Austria', BE: 'Belgium', BR: 'Brazil', CA: 'Canada', CL: 'Chile',
-    CN: 'China', CO: 'Colombia', CZ: 'Czechia', DK: 'Denmark', EG: 'Egypt', FI: 'Finland', FR: 'France',
-    DE: 'Germany', GR: 'Greece', HK: 'Hong Kong', HU: 'Hungary', IN: 'India', ID: 'Indonesia', IE: 'Ireland',
-    IL: 'Israel', IT: 'Italy', JP: 'Japan', JO: 'Jordan', KZ: 'Kazakhstan', MY: 'Malaysia', MX: 'Mexico',
-    MA: 'Morocco', NL: 'Netherlands', NZ: 'New Zealand', NO: 'Norway', PE: 'Peru', PH: 'Philippines',
-    PL: 'Poland', PT: 'Portugal', RO: 'Romania', SG: 'Singapore', ZA: 'South Africa', KR: 'South Korea',
-    ES: 'Spain', SE: 'Sweden', CH: 'Switzerland', TW: 'Taiwan', TH: 'Thailand', TR: 'Turkey', UA: 'Ukraine',
-    GB: 'United Kingdom', US: 'United States', UY: 'Uruguay', VN: 'Vietnam'
+    AL: 'Albania', DZ: 'Algeria', AR: 'Argentina', AM: 'Armenia', AU: 'Australia', AT: 'Austria', AZ: 'Azerbaijan', BH: 'Bahrain',
+    BD: 'Bangladesh', BY: 'Belarus', BE: 'Belgium', BZ: 'Belize', BT: 'Bhutan', BO: 'Bolivia', BA: 'Bosnia and Herzegovina',
+    BR: 'Brazil', BG: 'Bulgaria', CA: 'Canada', CL: 'Chile', CN: 'China', CO: 'Colombia', CR: 'Costa Rica', HR: 'Croatia', CY: 'Cyprus',
+    CZ: 'Czechia', DK: 'Denmark', DO: 'Dominican Republic', EC: 'Ecuador', EG: 'Egypt', SV: 'El Salvador', EE: 'Estonia', FI: 'Finland',
+    FR: 'France', GE: 'Georgia', DE: 'Germany', GR: 'Greece', GT: 'Guatemala', GY: 'Guyana', HN: 'Honduras', HK: 'Hong Kong',
+    HU: 'Hungary', IS: 'Iceland', IN: 'India', ID: 'Indonesia', IQ: 'Iraq', IE: 'Ireland', IL: 'Israel', IT: 'Italy', JP: 'Japan',
+    JO: 'Jordan', KZ: 'Kazakhstan', KE: 'Kenya', KW: 'Kuwait', KG: 'Kyrgyzstan', LV: 'Latvia', LB: 'Lebanon', LY: 'Libya',
+    LT: 'Lithuania', LU: 'Luxembourg', MY: 'Malaysia', MT: 'Malta', MX: 'Mexico', MD: 'Moldova', ME: 'Montenegro', MA: 'Morocco',
+    NP: 'Nepal', NL: 'Netherlands', NZ: 'New Zealand', NI: 'Nicaragua', NG: 'Nigeria', MK: 'North Macedonia', NO: 'Norway', OM: 'Oman',
+    PK: 'Pakistan', PS: 'Palestine', PA: 'Panama', PY: 'Paraguay', PE: 'Peru', PH: 'Philippines', PL: 'Poland', PT: 'Portugal',
+    QA: 'Qatar', RO: 'Romania', RU: 'Russia', SA: 'Saudi Arabia', RS: 'Serbia', SG: 'Singapore', SK: 'Slovakia', SI: 'Slovenia',
+    ZA: 'South Africa', KR: 'South Korea', ES: 'Spain', LK: 'Sri Lanka', SD: 'Sudan', SR: 'Suriname', SE: 'Sweden', CH: 'Switzerland',
+    TW: 'Taiwan', TJ: 'Tajikistan', TH: 'Thailand', TN: 'Tunisia', TR: 'Turkey', TM: 'Turkmenistan', UA: 'Ukraine',
+    AE: 'United Arab Emirates', GB: 'United Kingdom', US: 'United States', UY: 'Uruguay', UZ: 'Uzbekistan', VE: 'Venezuela',
+    VN: 'Vietnam', YE: 'Yemen'
   };
-  // Steam's price region for each country. Everything not listed pays in euros.
+  // Steam's price region for each country, from Valve's own list: partner.steamgames.com/doc/store/pricing/currencies
   const REGIONS = {
-    SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', BH: 'USD_MENA', OM: 'USD_MENA', EG: 'USD_MENA', JO: 'USD_MENA', MA: 'USD_MENA', TR: 'USD_MENA',
-    AR: 'USD_LATAM', AU: 'AUD', BR: 'BRL', CA: 'CAD', CL: 'CLP', CN: 'CNY', CO: 'COP', HK: 'HKD', IN: 'INR', ID: 'IDR', IL: 'ILS', JP: 'JPY',
-    KZ: 'KZT', MY: 'MYR', MX: 'MXN', NZ: 'NZD', NO: 'NOK', PE: 'PEN', PH: 'PHP', PL: 'PLN', SG: 'SGD', ZA: 'ZAR', KR: 'KRW', CH: 'CHF',
-    TW: 'TWD', TH: 'THB', UA: 'UAH', GB: 'GBP', US: 'USD', UY: 'UYU', VN: 'VND'
+    SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', AU: 'AUD', BR: 'BRL', CA: 'CAD', CL: 'CLP', CN: 'CNY', CO: 'COP', CR: 'CRC', HK: 'HKD', IN: 'INR',
+    ID: 'IDR', IL: 'ILS', JP: 'JPY', KZ: 'KZT', MY: 'MYR', MX: 'MXN', NZ: 'NZD', NO: 'NOK', PE: 'PEN', PH: 'PHP', PL: 'PLN', RU: 'RUB', SG: 'SGD',
+    ZA: 'ZAR', KR: 'KRW', CH: 'CHF', TW: 'TWD', TH: 'THB', UA: 'UAH', GB: 'GBP', US: 'USD', UY: 'UYU', VN: 'VND'
   };
-  const region = (country) => REGIONS[country] || 'EUR';
+  Object.entries({
+    USD_MENA: 'BH EG IQ JO LB OM PS TR YE DZ LY MA TN SD', USD_LATAM: 'BZ SV GT HN NI PA AR BO EC GY PY SR VE',
+    USD_CIS: 'AM AZ BY GE KG MD TJ TM UZ', USD_SASIA: 'BD BT NP PK LK'
+  }).forEach(([name, list]) => list.split(' ').forEach((c) => { REGIONS[c] = name; }));
+  // The rest of Europe pays in euros, and every other country in normal US dollars.
+  const EURO = 'AD AL AT AX BA BE BG CY CZ DE DK EE ES FI FO FR GR HR HU IE IS IT LI LT LU LV MC ME MK MT NL PT RO RS SE SI SK SM VA XK'.split(' ');
+  const region = (country) => REGIONS[country] || (EURO.includes(country) ? 'EUR' : 'USD');
+  // For a country Valve does not name, Steam's own price text has to agree before past prices are used.
+  const sameMoney = (country, text) => !!REGIONS[country] || String(text).includes('\u20ac') === (region(country) === 'EUR');
   const RANGES = [['6M', 183], ['1Y', 365.25], ['2Y', 730.5], ['3Y', 1095.75], ['All', 0]];
   const DEFAULTS = {
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
-    showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true, daily: false,
+    showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true,
     siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
     linkItad: false, linkGg: false, proton: 'desktop', linkWiki: false
   };
@@ -94,7 +107,11 @@
     if (!m) return (n) => n.toFixed(2);
     const cents = /([.,])\d\d$/.exec(m[0]);
     const mark = cents ? cents[1] : '.';
-    return (n) => sample.slice(0, m.index) + n.toFixed(cents ? 2 : 0).replace('.', mark) + sample.slice(m.index + m[0].length);
+    const group = /\d([^\d])\d{3}(?!\d)/.exec(m[0]);
+    return (n) => {
+      const [whole, rest] = n.toFixed(cents ? 2 : 0).split('.');
+      return sample.slice(0, m.index) + (group ? whole.replace(/\B(?=(\d{3})+$)/g, group[1]) : whole) + (rest ? mark + rest : '') + sample.slice(m.index + m[0].length);
+    };
   }
 
   const dateWriter = (format) => (t) => {
@@ -747,7 +764,7 @@
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.4'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.5'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   let api;
   let settings = { ...DEFAULTS };
@@ -922,24 +939,11 @@
       const first = makeReport(key, item, null, seen, s, Date.now());
       if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
     }
-    const archive = await past;
+    let archive = await past;
+    if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
     if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
-  }
-
-  // Optional: once a day, save the prices of the pages you opened before. One small request for up to 50 of them.
-  async function dailyCheck() {
-    if (!settings.daily || !settings.enabled) return;
-    const due = await call('daily_keys');
-    const groups = {};
-    due.forEach((k) => { const [country, id] = [k.slice(0, 2), k.slice(3)]; (groups[country] = groups[country] || []).push(id.includes('/') ? id : 'app/' + id); });
-    for (const [country, keys] of Object.entries(groups)) {
-      for (let i = 0; i < keys.length; i += 50) {
-        const items = await steamItems(keys.slice(i, i + 50), country);
-        for (const [key, item] of items) if (+item?.best_purchase_option?.final_price_in_cents > 0) await record(key, country, readOption(item.best_purchase_option));
-      }
-    }
   }
 
   // ---------- Connection to the store page ----------
@@ -1044,11 +1048,9 @@
       tabs.clear();
     };
     tick();
-    const daily = () => dailyCheck().catch((e) => console.error('[Decky Price Tracker]', e));
-    const first = setTimeout(daily, 60000), hourly = setInterval(daily, 3600000);
     return {
       refresh: removeBoxes, // the next look draws them again with the new settings
-      stop: () => { running = false; clearTimeout(timer); clearTimeout(first); clearInterval(hourly); removeBoxes(); }
+      stop: () => { running = false; clearTimeout(timer); removeBoxes(); }
     };
   }
 
@@ -1070,7 +1072,7 @@
     const wrong = !!clean && !!check && !check(clean);
     return h(React.Fragment, null,
       h(DFL.TextField, { label, description, bIsPassword: !open, value: text, onChange: (e) => setText(e.target.value) }),
-      h(DFL.ButtonItem, { layout: 'below', disabled: clean === value || wrong, onClick: () => save({ [name]: clean }) }, wrong ? 'Not complete yet' : clean !== value ? (clean ? 'Save' : 'Remove') : value ? 'Saved' : 'Type it first'));
+      (clean || value) && h(DFL.ButtonItem, { layout: 'below', disabled: clean === value || wrong, onClick: () => save({ [name]: clean }) }, wrong ? 'Not complete yet' : clean !== value ? (clean ? 'Save' : 'Remove') : 'Saved'));
   }
 
   function Panel() {
@@ -1103,15 +1105,14 @@
         row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
           h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
           h('div', null, h('b', null, 'Price now: '), 'Steam.'),
-          h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source'),
-        link('Open-SteamDB website', 'https://steam.s-db.org/')),
+          h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
       h(DFL.PanelSection, { title: 'Website buttons' },
         pick('mainLink', 'Main button', [['SteamDB', 'SteamDB'], ['Open-SteamDB', 'Open-SteamDB'], ['IsThereAnyDeal', 'IsThereAnyDeal'], ['GG.deals', 'GG.deals'], ['PCGamingWiki', 'PCGamingWiki'], ...(ownSite(s.ownUrl) ? [['own', ownSite(s.ownUrl)]] : []), ['off', 'None']], 'The blue one, always first.'),
         [['showSteamDb', 'SteamDB'], ['linkOpen', 'Open-SteamDB'], ['linkItad', 'IsThereAnyDeal'], ['linkGg', 'GG.deals'], ['linkWiki', 'PCGamingWiki']]
           .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
         row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, open: true, check: ownSite }), 'ownUrl')),
-      h(DFL.PanelSection, { title: 'Ask for a missing game' },
-        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It is remembered on your Deck after your first request. Clear it here if you want.', value: s.email, open: true, check: isEmail }), 'email')),
+      s.email && h(DFL.PanelSection, { title: 'Ask for a missing game' },
+        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, open: true, check: isEmail }), 'email')),
       h(DFL.PanelSection, { title: 'ProtonDB rating' },
         pick('proton', 'Show it', [['desktop', 'In the normal store'], ['all', 'Gaming Mode too'], ['off', 'Off']], 'Under Steam Deck Compatibility. The normal store is the one in Desktop Mode.')),
       h(DFL.PanelSection, { title: 'Prices from other websites' },
@@ -1120,8 +1121,6 @@
         s.siteGg && row(h(KeyField, { name: 'ggKey', label: 'GG.deals key', description: 'Make one at gg.deals/settings', value: s.ggKey }), 'ggKey'),
         toggle('siteItad', 'IsThereAnyDeal', 'Many stores. Needs a key.'),
         s.siteItad && row(h(KeyField, { name: 'itadKey', label: 'IsThereAnyDeal key', description: 'New keys may be paused.', value: s.itadKey }), 'itadKey')),
-      h(DFL.PanelSection, { title: 'Saving prices' },
-        toggle('daily', 'Check opened pages daily', 'Saves the price of DLC and packages you opened before, once a day. Very light.')),
       h(DFL.PanelSection, { title: 'About' },
         row(h('div', { style: { background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, padding: '12px 14px', fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
           h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 } },
@@ -1129,8 +1128,7 @@
           h('div', null, 'By Fadel2000gazal. Free and open source.'),
           h('div', { style: { marginTop: 6, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code, because I am a complete beginner. Expect mistakes. Anyone can use it or make it better.')), 'about'),
         link('GitHub page', GITHUB),
-        link('Report a problem', GITHUB + '/issues'),
-        link('What is new', GITHUB + '/releases')));
+        link('Report a problem', GITHUB + '/issues')));
   }
 
   return (serverApi) => {
