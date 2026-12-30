@@ -49,7 +49,7 @@ Nothing is taken from SteamDB. Their rules do not allow it.
 Choose them in the plugin settings: SteamDB (on), Open-SteamDB (on), IsThereAnyDeal, GG.deals, or your own website. You choose which one is the main button. They only open the website.
 
 ## Good to know
-- "by 25/12/2026" means the price was already there when saving started.
+- "Not known" under Started means the sale was already on when the plugin first saw it. For big Steam sales, like the Winter Sale, it shows the day that sale started.
 - "All-time low" appears only when prices were saved since the release day.
 - Big sale names come from Valve's sale calendar. Names like "Weekend deal" or "Special deal" are worked out from the days a sale started and ended.
 
