@@ -1,5 +1,5 @@
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.3'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.4'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   let api;
   let settings = { ...DEFAULTS };
@@ -39,15 +39,18 @@
   // Past prices from the API of Open-SteamDB, a free public archive, for games, DLC and bundles.
   // One answer holds one day, and only the last few price changes are free to ask for. So this walks back
   // change by change, and keeps what it found on the Deck: next time it only asks for what is new.
-  // Returns null when Open-SteamDB does not follow this item.
+  // Returns null when Open-SteamDB has nothing for this item, and lists it here when it does not follow it at all.
+  const notFollowed = new Set();
   async function archivePrices(key, country) {
     const [type, id] = key.split('/');
     if (type === 'sub') return null;
     const name = `${region(country)}:${key}`;
     return cached('archive ' + name, 180, async () => {
+      notFollowed.delete(key);
       const saved = await call('price_history', { name, points: [] });
       try {
-        const found = await newPrices(`https://steam.s-db.org/v1/prices/${type === 'bundle' ? 'bundle/' : ''}${id}?currency=${region(country)}`, saved.length ? saved[saved.length - 1].t : 0);
+        const found = await newPrices(`https://steam.s-db.org/v1/prices/${type === 'bundle' ? 'bundle/' : ''}${id}?currency=${region(country)}`, saved.length ? saved[saved.length - 1].t : 0,
+          (body) => { if (body.includes('not_found')) notFollowed.add(key); });
         const all = found.length ? await call('price_history', { name, points: found }) : saved;
         return all.length ? all : null;
       } catch (e) {
@@ -58,13 +61,13 @@
     });
   }
   // Everything after the newest saved price. Nothing is kept when it stops halfway, so no price is skipped.
-  async function newPrices(url, newest) {
+  async function newPrices(url, newest, onMissing) {
     const out = new Map();
     const stop = Date.now() + 15000;
     let day = '';
     for (let i = 0; i < 8; i++) {
       if (Date.now() > stop) throw new Error('too slow');
-      const data = await ask(url + (day && '&date=' + day), null, true);
+      const data = await ask(url + (day && '&date=' + day), null, day ? () => {} : onMissing);
       if (!data?.price) break; // not followed, or older than the free limit
       const t = Date.parse(data.price.at);
       for (const e of [...(data.changes || []), data.price]) {
@@ -79,13 +82,13 @@
   }
 
   // Other websites, only when turned on. Each one fails alone, without touching the Steam prices.
-  async function ask(url, body, mayMiss) {
+  async function ask(url, body, onMissing) {
     const slow = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 10000));
     const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'GET' };
     const res = await Promise.race([api.fetchNoCors(url, options), slow]);
     const status = res.success ? res.result.status || 200 : 0;
     if (status === 401 || status === 403) throw new Error('refused');
-    if (status === 404 && mayMiss) return null;
+    if (status === 404 && onMissing) { onMissing(JSON.stringify(res.result.body)); return null; }
     if (status !== 200) throw new Error('no answer');
     return typeof res.result.body === 'string' ? JSON.parse(res.result.body) : res.result.body;
   }
@@ -172,8 +175,8 @@
       if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
     }
     const archive = await past;
-    const report = makeReport(key, item, archive || null, seen, s, Date.now());
-    if (archive === undefined && report.note) report.note = 'Past prices could not be loaded now. Showing only what this plugin saved. ' + report.note;
+    const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
+    if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
 
@@ -249,9 +252,16 @@
       try {
         if (!settings.enabled) setState('Turned off.');
         else {
-          const list = JSON.parse(await call('get_tabs')).filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
+          const all = JSON.parse(await call('get_tabs'));
+          for (const t of all) {
+            if (!t.url?.startsWith('https://steam.s-db.org/request?id=')) continue;
+            const v = String(await evaluate(t.id, `(${fillRequest})(${JSON.stringify(settings.email)})`).catch(() => ''));
+            const mail = v.startsWith('mail:') ? v.slice(5) : '';
+            if (isEmail(mail) && mail !== settings.email) await save({ email: mail });
+          }
+          const list = all.filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
           for (const id of [...tabs.keys()]) if (!list.some((t) => t.id === id)) tabs.delete(id);
-          open = list.length > 0;
+          open = list.length > 0 || all.some((t) => t.url?.startsWith('https://steam.s-db.org/'));
           if (!open) setState('Waiting for the Steam store to open.');
           for (const t of list) {
             const m = /^\/(app|sub|bundle)\/(\d+)/.exec(new URL(t.url).pathname);
@@ -296,6 +306,7 @@
 
   // ---------- Settings panel ----------
   let watcher = null;
+  const isEmail = (text) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
   async function save(change) {
     settings = { ...settings, ...change };
     listeners.forEach((f) => f(settings));
@@ -303,14 +314,15 @@
     watcher?.refresh();
   }
 
-  // The key is saved only when you press the button.
-  function KeyField({ name, label, description, value }) {
+  // The text is saved only when you press the button. Decky's own field opens the Steam keyboard.
+  function KeyField({ name, label, description, value, open, check }) {
     const [text, setText] = React.useState(value);
     React.useEffect(() => setText(value), [value]);
     const clean = (text || '').trim();
+    const wrong = !!clean && !!check && !check(clean);
     return h(React.Fragment, null,
-      h(DFL.TextField, { label, description, bIsPassword: true, value: text, onChange: (e) => setText(e.target.value) }),
-      h(DFL.ButtonItem, { layout: 'below', disabled: clean === value, onClick: () => save({ [name]: clean }) }, clean === value ? (value ? 'Key saved' : 'Type your key first') : 'Save key'));
+      h(DFL.TextField, { label, description, bIsPassword: !open, value: text, onChange: (e) => setText(e.target.value) }),
+      h(DFL.ButtonItem, { layout: 'below', disabled: clean === value || wrong, onClick: () => save({ [name]: clean }) }, wrong ? 'Not complete yet' : clean !== value ? (clean ? 'Save' : 'Remove') : value ? 'Saved' : 'Type it first'));
   }
 
   function Panel() {
@@ -339,11 +351,19 @@
         s.showList && pick('rows', 'Sales in the list', [[4, '4'], [6, '6'], [10, '10'], [20, '20']]),
         (s.showGraph || s.showList) && pick('span', 'Open with', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showEditions', 'Other versions')),
+      h(DFL.PanelSection, { title: 'Where prices come from' },
+        row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
+          h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
+          h('div', null, h('b', null, 'Price now: '), 'Steam.'),
+          h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source'),
+        link('Open-SteamDB website', 'https://steam.s-db.org/')),
       h(DFL.PanelSection, { title: 'Website buttons' },
-        toggle('showSteamDb', 'SteamDB', 'Opens the full price history.'),
-        toggle('linkItad', 'IsThereAnyDeal'),
-        toggle('linkGg', 'GG.deals'),
-        toggle('linkWiki', 'PCGamingWiki')),
+        pick('mainLink', 'Main button', [['SteamDB', 'SteamDB'], ['Open-SteamDB', 'Open-SteamDB'], ['IsThereAnyDeal', 'IsThereAnyDeal'], ['GG.deals', 'GG.deals'], ['PCGamingWiki', 'PCGamingWiki'], ...(ownSite(s.ownUrl) ? [['own', ownSite(s.ownUrl)]] : []), ['off', 'None']], 'The blue one, always first.'),
+        [['showSteamDb', 'SteamDB'], ['linkOpen', 'Open-SteamDB'], ['linkItad', 'IsThereAnyDeal'], ['linkGg', 'GG.deals'], ['linkWiki', 'PCGamingWiki']]
+          .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
+        row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, open: true, check: ownSite }), 'ownUrl')),
+      h(DFL.PanelSection, { title: 'Ask for a missing game' },
+        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It is remembered on your Deck after your first request. Clear it here if you want.', value: s.email, open: true, check: isEmail }), 'email')),
       h(DFL.PanelSection, { title: 'ProtonDB rating' },
         pick('proton', 'Show it', [['desktop', 'In the normal store'], ['all', 'Gaming Mode too'], ['off', 'Off']], 'Under Steam Deck Compatibility. The normal store is the one in Desktop Mode.')),
       h(DFL.PanelSection, { title: 'Prices from other websites' },
@@ -369,7 +389,7 @@
     api = serverApi;
     let gone = false;
     call('get_settings')
-      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; listeners.forEach((f) => f(settings)); })
+      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; if (!saved.mainLink && saved.showSteamDb === false) settings.mainLink = 'off'; listeners.forEach((f) => f(settings)); })
       .catch((e) => console.error('[Decky Price Tracker]', e))
       .finally(() => { if (!gone) watcher = watchStore(); });
     return {

@@ -24,7 +24,7 @@
   const RANGES = [['6M', 183], ['1Y', 365.25], ['2Y', 730.5], ['3Y', 1095.75], ['All', 0]];
   const DEFAULTS = {
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
-    showGraph: true, showList: true, showEditions: true, showSteamDb: true, daily: false,
+    showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true, daily: false,
     siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
     linkItad: false, linkGg: false, proton: 'desktop', linkWiki: false
   };
@@ -32,6 +32,9 @@
   // Website buttons. "all" means it also works for packages and bundles.
   const LINKS = [
     { on: 'showSteamDb', name: 'SteamDB', text: 'Full history on SteamDB', all: true, url: (k) => `https://steamdb.info/${k}/` },
+    // Open-SteamDB: the game's page when it has one, else its own request form with the game filled in.
+    { on: 'linkOpen', name: 'Open-SteamDB', when: 'found', url: (k) => `https://steam.s-db.org/${k}` },
+    { on: 'linkOpen', name: 'Open-SteamDB', when: 'missing', text: 'Ask Open-SteamDB to add this game', url: (k) => `https://steam.s-db.org/request?id=${k.slice(4)}` },
     { on: 'linkItad', name: 'IsThereAnyDeal', all: true, url: (k) => `https://isthereanydeal.com/steam/${k}/` },
     { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` },
     { on: 'proton', name: 'ProtonDB', url: (k) => `https://www.protondb.com/${k}` },
@@ -99,6 +102,30 @@
     return format === 'MDY' ? `${M}/${D}/${Y}` : format === 'YMD' ? `${Y}-${M}-${D}` : `${D}/${M}/${Y}`;
   };
 
+  // The user's own website, such as https://example.com/game/{id}. Only plain https addresses.
+  function ownSite(address) {
+    try {
+      const url = new URL(address);
+      return url.protocol === 'https:' && address.includes('{id}') ? url.hostname.replace(/^www\./, '') : '';
+    } catch (e) { return ''; }
+  }
+
+  // Says where the prices come from, and why they start on that day.
+  function noteText(archive, page, since, whole) {
+    if (archive) return 'Past prices come from Open-SteamDB.' + (whole ? '' : ` They start on ${since} because Open-SteamDB is new and has no older prices to show.`);
+    return (page === 'missing' ? 'Open-SteamDB does not track this game yet, so there are no past prices.' : 'There are no past prices for this yet.') +
+      ` This plugin started saving the price from Steam on ${since}, and saves it again each time you open this page.`;
+  }
+
+  // Website buttons: the green one to ask for a missing game first, then the one picked as main, which is blue.
+  function makeLinks(key, s, page) {
+    const app = key.startsWith('app/'), own = app && ownSite(s.ownUrl);
+    const list = LINKS.filter((l) => (l.name === s.mainLink || (s[l.on] && s[l.on] !== 'off')) && (l.all || app) && (!l.when || l.when === page))
+      .map((l) => ({ name: l.name, text: l.text || (l.name === 'ProtonDB' ? l.name : 'See it on ' + l.name), url: l.url(key), ask: l.when === 'missing', main: l.name === s.mainLink, proton: l.name === 'ProtonDB' }));
+    if (own) list.push({ name: 'own', text: 'See it on ' + own, url: s.ownUrl.replaceAll('{id}', key.slice(4)), main: s.mainLink === 'own', proton: false });
+    return list.sort((a, b) => !!b.ask - !!a.ask || b.main - a.main);
+  }
+
   // Open-SteamDB counts a bundle's fixed discount as part of the sale: 82% where Steam says 80%.
   // Steam's full price today shows how big the fixed part is, so it can be taken out again.
   function bundlePoints(points, now) {
@@ -111,7 +138,7 @@
     });
   }
 
-  function makeReport(key, item, archive, seen, s, time) {
+  function makeReport(key, item, archive, seen, s, time, missing) {
     const base = { key, position: s.position };
     const best = item && item.success === 1 ? item.best_purchase_option : null;
     if (!best || !(+best.final_price_in_cents > 0)) {
@@ -126,6 +153,9 @@
     const date = dateWriter(s.dateFormat);
     const withCut = (p) => money(p.price) + (p.cut ? ` (-${p.cut}%)` : '');
     const until = (i) => points[i + 1]?.t || null;
+
+    // Open-SteamDB takes requests for games only, not for DLC or demos.
+    const page = archive ? 'found' : missing && !item.type ? 'missing' : '';
 
     // "All-time" is only true when prices were saved since the release day.
     const released = (item.release?.steam_release_date || 0) * 1000;
@@ -208,9 +238,9 @@
         cells: [x.name, (x.p.late ? 'by ' : '') + date(x.p.t), x.live ? 'now' : plural(x.days, x.p.late), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
-      links: LINKS.filter((l) => s[l.on] && s[l.on] !== 'off' && (l.all || key.startsWith('app/'))).map((l) => ({ text: l.text || l.name, url: l.url(key), main: l.name === 'SteamDB', proton: l.name === 'ProtonDB' })),
+      links: makeLinks(key, s, page),
       sites: s.siteShark || s.siteGg || s.siteItad,
-      note: (archive ? 'Past prices: Open-SteamDB. Price now: Steam.' : 'Prices from Steam, saved each time you open this page.') + (whole ? '' : ` History starts ${since}.`)
+      note: noteText(archive, page, since, whole)
     };
   }
 
@@ -318,7 +348,83 @@
     // Middle: graph with a real button on every price change, so the controller and touch can pick them
     const graph = r.showGraph && make('div', 'pc-graph');
     const sales = r.showList && make('div', 'pc-sales');
-    if (graph) main.append(graph);
+    // Zoom and move: buttons for the controller, or fingers and mouse on the graph.
+    const chart = graph && make('div', 'pc-chart');
+    const view = { from: 0, to: 0, min: 0, dot: null };
+    const move = (from, to) => {
+      const end = r.end, span = Math.min(Math.max(to - from, 3 * 864e5), end - view.min);
+      const a = Math.min(Math.max(from, view.min), end - span);
+      drawGraph(a, a + span);
+    };
+    const zoom = (by) => {
+      const span = view.to - view.from;
+      const at = view.dot > view.from && view.dot < view.to ? view.dot : view.from + span / 2;
+      const next = Math.max(span * by, 3 * 864e5);
+      move(at - (at - view.from) * next / span, at + (view.to - at) * next / span);
+    };
+    const shift = (by) => { const d = (view.to - view.from) * by; move(view.from + d, view.to + d); };
+    const tools = {};
+    if (chart) {
+      const bar = make('div', 'pc-zoom');
+      bar.setAttribute('data-panel', '{"flow-children":"row"}');
+      const glass = 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.3 15.3L20 20M7.8 10.5h5.4';
+      [['left', 'M15 5l-7 7l7 7', 'Earlier', () => shift(-0.5)], ['out', glass, 'Zoom out', () => zoom(2)], ['in', glass + 'M10.5 7.8v5.4', 'Zoom in', () => zoom(0.5)], ['right', 'M9 5l7 7l-7 7', 'Later', () => shift(0.5)]].forEach(([name, lines, text, run]) => {
+        const b = button('pc-tool', '', run);
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        path.setAttribute('d', lines);
+        icon.append(path);
+        b.append(icon);
+        b.title = text;
+        b.setAttribute('aria-label', text);
+        tools[name] = b;
+        bar.append(b);
+      });
+      chart.append(graph, bar);
+      // On the graph itself: drag to move, pinch to zoom, press to see the price of that day.
+      // The mouse wheel alone still scrolls the page; with Ctrl it zooms.
+      const x = (e) => { const g = graph.getBoundingClientRect(); return (e.clientX - g.left) / g.width * 100; };
+      const fingers = new Map();
+      let base = null, moved = false;
+      const rebase = () => { base = { from: view.from, to: view.to, at: [...fingers.values()] }; };
+      const timeAt = (n, v) => v.from + (n - 2) / 95 * (v.to - v.from);
+      graph.addEventListener('pointerdown', (e) => {
+        if (e.button || fingers.size > 1) return;
+        if (!fingers.size) moved = false;
+        fingers.set(e.pointerId, x(e));
+        rebase();
+      });
+      graph.addEventListener('pointermove', (e) => {
+        if (!fingers.has(e.pointerId)) return;
+        fingers.set(e.pointerId, x(e));
+        const now = [...fingers.values()], was = base.at;
+        if (!moved) {
+          if (now.length < 2 && Math.abs(now[0] - was[0]) < 2) return;
+          moved = true;
+        }
+        graph.setPointerCapture(e.pointerId);
+        const middle = (l) => l.reduce((sum, n) => sum + n, 0) / l.length;
+        const wide = (l) => Math.max(Math.abs(l[0] - l[1]), 3);
+        const span = Math.max((base.to - base.from) * (now.length > 1 ? wide(was) / wide(now) : 1), 3 * 864e5);
+        const from = timeAt(middle(was), base) - (middle(now) - 2) / 95 * span;
+        move(from, from + span);
+      });
+      const up = (e) => {
+        if (!fingers.delete(e.pointerId)) return;
+        if (e.type === 'pointerup' && !moved && !fingers.size) view.press(timeAt(x(e), view));
+        rebase();
+      };
+      graph.addEventListener('pointerup', up);
+      graph.addEventListener('pointercancel', up);
+      graph.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        const at = timeAt(x(e), view), by = e.deltaY > 0 ? 1.25 : 0.8, span = Math.max((view.to - view.from) * by, 3 * 864e5);
+        const from = at - (at - view.from) / (view.to - view.from) * span;
+        move(from, from + span);
+      }, { passive: false });
+      main.append(chart);
+    }
     if (sales) main.append(sales);
     body.append(main);
 
@@ -335,11 +441,10 @@
       }
       return out.filter((k) => (k.t - t0) / (t1 - t0) < 0.92);
     };
-    const drawGraph = (from) => {
-      const t0 = Math.max(from, r.points[0].t), t1 = Math.max(r.end, t0 + 1);
+    const drawGraph = (t0, t1) => {
       let first = 0;
       r.points.forEach((p, i) => { if (p.t <= t0) first = i; });
-      const list = r.points.slice(first);
+      const list = r.points.slice(first).filter((p, i) => !i || p.t < t1);
       const prices = list.map((p) => p.price);
       const hi = Math.max(...prices), lo = Math.min(...prices);
       const X = (t) => 2 + ((Math.max(t, t0) - t0) / (t1 - t0)) * 95;
@@ -373,6 +478,7 @@
       const dots = [];
       const pick = (i) => {
         const p = list[i], x = X(p.t), y = Y(p.price);
+        view.dot = p.t;
         dots.forEach((b, n) => b.classList.toggle('pc-on', n === i));
         guide.style.left = x + '%';
         tip.replaceChildren(make('b', '', p.name), make('strong', p.cut ? 'pc-green' : '', p.text), make('span', '', p.when));
@@ -399,7 +505,18 @@
         if (i >= 0 && m.target.classList.contains('gpfocus') && !m.target.classList.contains('pc-on')) pick(i);
       })).observe(row, { attributes: true, attributeFilter: ['class'], subtree: true });
       graph.append(row);
-      pick(list.length - 1);
+      const kept = list.findIndex((p) => p.t === view.dot);
+      pick(kept < 0 ? list.length - 1 : kept);
+      view.press = (t) => pick(Math.max(list.findLastIndex((p) => p.t <= t), 0));
+      view.from = t0;
+      view.to = t1;
+      // Only looks switched off, so the controller does not lose its place.
+      const off = (b, yes) => { b.classList.toggle('pc-off', yes); b.setAttribute('aria-disabled', yes); };
+      const span = t1 - t0;
+      off(tools.left, t0 <= view.min);
+      off(tools.right, t1 >= r.end);
+      off(tools.out, t0 <= view.min && t1 >= r.end);
+      off(tools.in, span <= 3 * 864e5 || r.points.length < 2);
     };
 
     const drawSales = (from) => {
@@ -421,7 +538,11 @@
     tabs.setAttribute('data-panel', '{"flow-children":"row"}');
     const choose = (tab) => {
       [...tabs.children].forEach((b) => b.classList.toggle('pc-on', b.textContent === tab.name));
-      if (graph) drawGraph(tab.from);
+      if (graph) {
+        view.min = Math.max(tab.from, r.points[0].t);
+        view.dot = null;
+        drawGraph(view.min, Math.max(r.end, view.min + 1));
+      }
       if (sales) drawSales(tab.from);
     };
     r.tabs.forEach((tab) => {
@@ -447,7 +568,7 @@
       const links = make('div', 'pc-links');
       links.setAttribute('data-panel', '{"flow-children":"row"}');
       r.links.forEach((l) => {
-        const b = button(l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
+        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
         if (l.proton) b.classList.add('pc-proton');
         links.append(b);
       });
@@ -536,6 +657,30 @@
     }));
   }
 
+  // Open-SteamDB's request form, opened with our button. Fills in what the user saved in the settings.
+  // It never sends anything: the user checks it and presses Send, and the site's own human check stays as it is.
+  function fillRequest(email) {
+    const form = document.querySelector('form.ask');
+    if (!form) return 'done';
+    if (form.dataset.pricecheck) return form.dataset.mail ? 'mail:' + form.dataset.mail : 'done';
+    const rest = form.querySelector('.rest'), send = form.querySelector('.go'), mail = form.elements.email;
+    const player = form.querySelector('.picks button[value="player"]');
+    if (!rest || !send || !mail || !player) return 'changed';
+    if (rest.inert) return 'wait'; // the site is still looking up the game, or it can not be asked for
+    form.dataset.pricecheck = '1';
+    if (!form.querySelector('.picks [aria-pressed="true"]')) player.click();
+    if (email && !mail.value) {
+      mail.value = email;
+      mail.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    // The email the user sends is remembered on the Deck, so the next request needs no typing.
+    form.addEventListener('submit', () => { if (mail.value.trim() && mail.checkValidity()) form.dataset.mail = mail.value.trim(); });
+    const next = mail.value ? send : mail;
+    next.scrollIntoView({ block: 'center' });
+    next.focus();
+    return 'filled';
+  }
+
   const CSS = `
 #pricecheck-box{display:block!important;box-sizing:border-box;width:100%;margin:8px 0!important;padding:10px 12px;background:var(--pc-bg,#141e2a);color:#dfe6ee;font:400 13px/1.4 "Motiva Sans",Arial,sans-serif;text-align:start;container-type:inline-size;overflow-anchor:none}
 #pricecheck-box *{box-sizing:border-box;font-family:inherit;text-transform:none;letter-spacing:0}
@@ -557,7 +702,13 @@
 #pricecheck-box :is(dt,.pc-dim,th){color:#a9b6c6;font-weight:400}
 #pricecheck-box dd{color:#fff;font-weight:600}
 #pricecheck-box td:not(:first-child){white-space:nowrap}
-#pricecheck-box .pc-graph{position:relative;height:190px;background:#0000004d;border-radius:2px;overflow:hidden}
+#pricecheck-box .pc-zoom{display:flex;margin-top:6px;border-radius:3px;background:#0000004d}
+#pricecheck-box .pc-tool{flex:1 1 0;display:flex;align-items:center;justify-content:center;height:36px;padding:0;border-radius:0;background:none;color:#c7d5e0}
+#pricecheck-box .pc-tool+.pc-tool{box-shadow:-1px 0 #ffffff1f}
+#pricecheck-box .pc-tool svg{position:static;width:20px;height:20px}
+#pricecheck-box .pc-tool path{stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+#pricecheck-box .pc-tool.pc-off svg{opacity:.3}
+#pricecheck-box .pc-graph{touch-action:pan-y;user-select:none;position:relative;height:190px;background:#0000004d;border-radius:2px;overflow:hidden}
 #pricecheck-box svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pricecheck-box path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
 #pricecheck-box .pc-line{stroke:#67c1f5}
@@ -585,16 +736,18 @@
 #pricecheck-box .pc-links{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
 #pricecheck-box :is(.pc-db,.pc-link){flex:1 1 auto;padding:8px 16px;border-radius:2px;background:#ffffff26;font-weight:700}
 #pricecheck-box .pc-db{background:#1a9fff}
+#pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
+#pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
 #pricecheck-box .pc-proton{background:var(--pc-tier,#ffffff26);color:var(--pc-tier-text,#fff)}
 #pricecheck-box .pc-sites{display:grid;gap:4px;margin-top:12px}
 #pricecheck-box .pc-site{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:4px 12px;width:100%;padding:6px 10px;border-radius:2px;background:#0000004d;text-align:left}
-#pricecheck-box .pc-note{margin-top:8px;color:#a9b6c6;font-size:11px}
+#pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:560px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:210px}#pricecheck-box .pc-sales{grid-column:1/-1}#pricecheck-box .pc-main>:last-child:nth-child(2){grid-column:auto}}
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.3'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.4'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   let api;
   let settings = { ...DEFAULTS };
@@ -634,15 +787,18 @@
   // Past prices from the API of Open-SteamDB, a free public archive, for games, DLC and bundles.
   // One answer holds one day, and only the last few price changes are free to ask for. So this walks back
   // change by change, and keeps what it found on the Deck: next time it only asks for what is new.
-  // Returns null when Open-SteamDB does not follow this item.
+  // Returns null when Open-SteamDB has nothing for this item, and lists it here when it does not follow it at all.
+  const notFollowed = new Set();
   async function archivePrices(key, country) {
     const [type, id] = key.split('/');
     if (type === 'sub') return null;
     const name = `${region(country)}:${key}`;
     return cached('archive ' + name, 180, async () => {
+      notFollowed.delete(key);
       const saved = await call('price_history', { name, points: [] });
       try {
-        const found = await newPrices(`https://steam.s-db.org/v1/prices/${type === 'bundle' ? 'bundle/' : ''}${id}?currency=${region(country)}`, saved.length ? saved[saved.length - 1].t : 0);
+        const found = await newPrices(`https://steam.s-db.org/v1/prices/${type === 'bundle' ? 'bundle/' : ''}${id}?currency=${region(country)}`, saved.length ? saved[saved.length - 1].t : 0,
+          (body) => { if (body.includes('not_found')) notFollowed.add(key); });
         const all = found.length ? await call('price_history', { name, points: found }) : saved;
         return all.length ? all : null;
       } catch (e) {
@@ -653,13 +809,13 @@
     });
   }
   // Everything after the newest saved price. Nothing is kept when it stops halfway, so no price is skipped.
-  async function newPrices(url, newest) {
+  async function newPrices(url, newest, onMissing) {
     const out = new Map();
     const stop = Date.now() + 15000;
     let day = '';
     for (let i = 0; i < 8; i++) {
       if (Date.now() > stop) throw new Error('too slow');
-      const data = await ask(url + (day && '&date=' + day), null, true);
+      const data = await ask(url + (day && '&date=' + day), null, day ? () => {} : onMissing);
       if (!data?.price) break; // not followed, or older than the free limit
       const t = Date.parse(data.price.at);
       for (const e of [...(data.changes || []), data.price]) {
@@ -674,13 +830,13 @@
   }
 
   // Other websites, only when turned on. Each one fails alone, without touching the Steam prices.
-  async function ask(url, body, mayMiss) {
+  async function ask(url, body, onMissing) {
     const slow = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 10000));
     const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'GET' };
     const res = await Promise.race([api.fetchNoCors(url, options), slow]);
     const status = res.success ? res.result.status || 200 : 0;
     if (status === 401 || status === 403) throw new Error('refused');
-    if (status === 404 && mayMiss) return null;
+    if (status === 404 && onMissing) { onMissing(JSON.stringify(res.result.body)); return null; }
     if (status !== 200) throw new Error('no answer');
     return typeof res.result.body === 'string' ? JSON.parse(res.result.body) : res.result.body;
   }
@@ -767,8 +923,8 @@
       if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
     }
     const archive = await past;
-    const report = makeReport(key, item, archive || null, seen, s, Date.now());
-    if (archive === undefined && report.note) report.note = 'Past prices could not be loaded now. Showing only what this plugin saved. ' + report.note;
+    const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
+    if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
 
@@ -844,9 +1000,16 @@
       try {
         if (!settings.enabled) setState('Turned off.');
         else {
-          const list = JSON.parse(await call('get_tabs')).filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
+          const all = JSON.parse(await call('get_tabs'));
+          for (const t of all) {
+            if (!t.url?.startsWith('https://steam.s-db.org/request?id=')) continue;
+            const v = String(await evaluate(t.id, `(${fillRequest})(${JSON.stringify(settings.email)})`).catch(() => ''));
+            const mail = v.startsWith('mail:') ? v.slice(5) : '';
+            if (isEmail(mail) && mail !== settings.email) await save({ email: mail });
+          }
+          const list = all.filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
           for (const id of [...tabs.keys()]) if (!list.some((t) => t.id === id)) tabs.delete(id);
-          open = list.length > 0;
+          open = list.length > 0 || all.some((t) => t.url?.startsWith('https://steam.s-db.org/'));
           if (!open) setState('Waiting for the Steam store to open.');
           for (const t of list) {
             const m = /^\/(app|sub|bundle)\/(\d+)/.exec(new URL(t.url).pathname);
@@ -891,6 +1054,7 @@
 
   // ---------- Settings panel ----------
   let watcher = null;
+  const isEmail = (text) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
   async function save(change) {
     settings = { ...settings, ...change };
     listeners.forEach((f) => f(settings));
@@ -898,14 +1062,15 @@
     watcher?.refresh();
   }
 
-  // The key is saved only when you press the button.
-  function KeyField({ name, label, description, value }) {
+  // The text is saved only when you press the button. Decky's own field opens the Steam keyboard.
+  function KeyField({ name, label, description, value, open, check }) {
     const [text, setText] = React.useState(value);
     React.useEffect(() => setText(value), [value]);
     const clean = (text || '').trim();
+    const wrong = !!clean && !!check && !check(clean);
     return h(React.Fragment, null,
-      h(DFL.TextField, { label, description, bIsPassword: true, value: text, onChange: (e) => setText(e.target.value) }),
-      h(DFL.ButtonItem, { layout: 'below', disabled: clean === value, onClick: () => save({ [name]: clean }) }, clean === value ? (value ? 'Key saved' : 'Type your key first') : 'Save key'));
+      h(DFL.TextField, { label, description, bIsPassword: !open, value: text, onChange: (e) => setText(e.target.value) }),
+      h(DFL.ButtonItem, { layout: 'below', disabled: clean === value || wrong, onClick: () => save({ [name]: clean }) }, wrong ? 'Not complete yet' : clean !== value ? (clean ? 'Save' : 'Remove') : value ? 'Saved' : 'Type it first'));
   }
 
   function Panel() {
@@ -934,11 +1099,19 @@
         s.showList && pick('rows', 'Sales in the list', [[4, '4'], [6, '6'], [10, '10'], [20, '20']]),
         (s.showGraph || s.showList) && pick('span', 'Open with', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showEditions', 'Other versions')),
+      h(DFL.PanelSection, { title: 'Where prices come from' },
+        row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
+          h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
+          h('div', null, h('b', null, 'Price now: '), 'Steam.'),
+          h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source'),
+        link('Open-SteamDB website', 'https://steam.s-db.org/')),
       h(DFL.PanelSection, { title: 'Website buttons' },
-        toggle('showSteamDb', 'SteamDB', 'Opens the full price history.'),
-        toggle('linkItad', 'IsThereAnyDeal'),
-        toggle('linkGg', 'GG.deals'),
-        toggle('linkWiki', 'PCGamingWiki')),
+        pick('mainLink', 'Main button', [['SteamDB', 'SteamDB'], ['Open-SteamDB', 'Open-SteamDB'], ['IsThereAnyDeal', 'IsThereAnyDeal'], ['GG.deals', 'GG.deals'], ['PCGamingWiki', 'PCGamingWiki'], ...(ownSite(s.ownUrl) ? [['own', ownSite(s.ownUrl)]] : []), ['off', 'None']], 'The blue one, always first.'),
+        [['showSteamDb', 'SteamDB'], ['linkOpen', 'Open-SteamDB'], ['linkItad', 'IsThereAnyDeal'], ['linkGg', 'GG.deals'], ['linkWiki', 'PCGamingWiki']]
+          .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
+        row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, open: true, check: ownSite }), 'ownUrl')),
+      h(DFL.PanelSection, { title: 'Ask for a missing game' },
+        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It is remembered on your Deck after your first request. Clear it here if you want.', value: s.email, open: true, check: isEmail }), 'email')),
       h(DFL.PanelSection, { title: 'ProtonDB rating' },
         pick('proton', 'Show it', [['desktop', 'In the normal store'], ['all', 'Gaming Mode too'], ['off', 'Off']], 'Under Steam Deck Compatibility. The normal store is the one in Desktop Mode.')),
       h(DFL.PanelSection, { title: 'Prices from other websites' },
@@ -964,7 +1137,7 @@
     api = serverApi;
     let gone = false;
     call('get_settings')
-      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; listeners.forEach((f) => f(settings)); })
+      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; if (!saved.mainLink && saved.showSteamDb === false) settings.mainLink = 'off'; listeners.forEach((f) => f(settings)); })
       .catch((e) => console.error('[Decky Price Tracker]', e))
       .finally(() => { if (!gone) watcher = watchStore(); });
     return {
