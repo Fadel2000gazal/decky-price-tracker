@@ -35,8 +35,8 @@ Decky Direct Updater finds new versions by itself and shows an **Update** button
 
 ## Where prices come from
 - Price now: Steam.
-- Past prices of games: [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026, so the history is still short. It is not made by SteamDB.
-- DLC, packages and other games: the price is saved each time you open the page. Turn on "Check opened pages daily" to save it once a day.
+- Past prices of games, DLC and bundles: the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026 and gives the last few price changes, so the history is still short. The plugin keeps them on your Deck, so the history grows. Open-SteamDB is not made by Valve, Steam or SteamDB.
+- Packages, and anything Open-SteamDB does not follow: the price is saved each time you open the page. Turn on "Check opened pages daily" to save it once a day.
 
 Nothing is taken from SteamDB. Their rules do not allow it.
 
@@ -68,11 +68,11 @@ AI learns from other people's code, and I can't always tell where something came
 I vibe code a lot, but I'm trying to learn. I only post things that fix an inconvenience I had myself.
 
 ## Who made this
-- **Code: 100% Claude**, an AI made by Anthropic (except brotli.js, see below). Claude also wrote this page.
+- **Code: 100% Claude**, an AI made by Anthropic. Claude also wrote this page.
 - **Me:** the idea, the decisions and trying it on a real Steam Deck.
 
 GitHub shows my account on the files because they were uploaded from it.
 
 ## Changing the code
 The parts are in `src`. Run `sh src/build.sh` to join them into `dist/index.js`.
-The code is vibe coded (written by AI) and under the MIT License. The one part that isn't is brotli.js 2.2.0 by Devon Govett (also MIT License), which is included.
+The code is vibe coded (written by AI) and under the MIT License.

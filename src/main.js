@@ -1,5 +1,5 @@
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.2'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.3'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/price-check';
   let api;
   let settings = { ...DEFAULTS };
@@ -36,38 +36,56 @@
     return new Map(keys.map((k) => { const [a, id] = k.split('/'); return [k, items.find((i) => i.id === +id && (i.item_type || 0) === type[a])]; }));
   }
 
-  // Past prices from Open-SteamDB, a free public archive. Returns null when it does not follow this game.
+  // Past prices from the API of Open-SteamDB, a free public archive, for games, DLC and bundles.
+  // One answer holds one day, and only the last few price changes are free to ask for. So this walks back
+  // change by change, and keeps what it found on the Deck: next time it only asks for what is new.
+  // Returns null when Open-SteamDB does not follow this item.
   async function archivePrices(key, country) {
     const [type, id] = key.split('/');
-    if (type !== 'app') return null;
-    const url = `https://raw.githubusercontent.com/LOVAHE/Open-SteamDB/main/data/${(id % 256).toString(16).padStart(2, '0')}/${id}/prices/${region(country)}.json.br`;
-    return cached(url, 180, async () => {
-      let bytes;
+    if (type === 'sub') return null;
+    const name = `${region(country)}:${key}`;
+    return cached('archive ' + name, 180, async () => {
+      const saved = await call('price_history', { name, points: [] });
       try {
-        const res = await fetch(url);
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        bytes = new Uint8Array(await res.arrayBuffer());
-      } catch (e) { // the browser may block it; Python can do the same download
-        const text = await call('download', { url });
-        if (text === null) return null;
-        bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+        const found = await newPrices(`https://steam.s-db.org/v1/prices/${type === 'bundle' ? 'bundle/' : ''}${id}?currency=${region(country)}`, saved.length ? saved[saved.length - 1].t : 0);
+        const all = found.length ? await call('price_history', { name, points: found }) : saved;
+        return all.length ? all : null;
+      } catch (e) {
+        if (!saved.length) throw e;
+        console.error('[Price Check]', e);
+        return saved;
       }
-      const data = JSON.parse(new TextDecoder().decode(PCBrotli.decompress(bytes)));
-      return (data.history || [])
-        .filter((e) => e.price_status === 'available' && e.current > 0)
-        .map((e) => ({ t: Date.parse(e.at), price: e.current / 100, regular: (e.regular || e.current) / 100, cut: e.discount || 0 }))
-        .filter((e) => e.t);
     });
+  }
+  // Everything after the newest saved price. Nothing is kept when it stops halfway, so no price is skipped.
+  async function newPrices(url, newest) {
+    const out = new Map();
+    const stop = Date.now() + 15000;
+    let day = '';
+    for (let i = 0; i < 8; i++) {
+      if (Date.now() > stop) throw new Error('too slow');
+      const data = await ask(url + (day && '&date=' + day), null, true);
+      if (!data?.price) break; // not followed, or older than the free limit
+      const t = Date.parse(data.price.at);
+      for (const e of [...(data.changes || []), data.price]) {
+        const at = Date.parse(e.at);
+        if (at > newest && e.price_status === 'available' && e.current > 0) out.set(at, { t: at, price: e.current / 100, regular: (e.regular || e.current) / 100, cut: e.discount || 0 });
+      }
+      const before = new Date(Math.floor(t / DAY) * DAY - DAY).toISOString().slice(0, 10);
+      if (!(t > newest) || before === day) break;
+      day = before;
+    }
+    return [...out.values()];
   }
 
   // Other websites, only when turned on. Each one fails alone, without touching the Steam prices.
-  async function ask(url, body) {
+  async function ask(url, body, mayMiss) {
     const slow = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 10000));
     const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'GET' };
     const res = await Promise.race([api.fetchNoCors(url, options), slow]);
     const status = res.success ? res.result.status || 200 : 0;
     if (status === 401 || status === 403) throw new Error('refused');
+    if (status === 404 && mayMiss) return null;
     if (status !== 200) throw new Error('no answer');
     return typeof res.result.body === 'string' ? JSON.parse(res.result.body) : res.result.body;
   }
