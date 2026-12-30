@@ -202,12 +202,19 @@
     else if (now.price > low.price + 0.005) badge = { text: `Low was ${money(low.price)}${low.cut ? ` at -${low.cut}%` : ''}`, color: GREY };
     else badge = { text: whole ? 'Never been on sale' : `No sale since ${since}`, color: GREY };
 
+    // The day a sale started. Seen late: known only for Steam's big sales, when the end day fits too.
+    const startOf = (p, end) => {
+      if (!p.late) return p.t;
+      const big = p.cut && end && BIG_SALES.find((x) => p.t >= x.start && p.t < x.end && Math.abs(end - x.end) <= 1.5 * DAY);
+      return big ? big.start : null;
+    };
     const sales = [];
     points.forEach((p, i) => {
       if (!p.cut) return;
       const live = i === points.length - 1;
       const end = live ? null : until(i);
-      sales.push({ p, live, end, name: saleName(p, end || p.end), days: Math.max(1, Math.round(((end || time) - p.t) / DAY)) });
+      const start = startOf(p, end || p.end);
+      sales.push({ p, live, end, start, name: saleName(p, end || p.end), days: Math.max(1, Math.round(((end || time) - (start || p.t)) / DAY)) });
     });
     const bottom = Math.min(...points.map((p) => p.price));
     const plural = (n, late) => `${n}${late ? '+' : ''} day${n === 1 && !late ? '' : 's'}`;
@@ -217,7 +224,7 @@
     const live = sales.find((x) => x.live);
     if (live && now.end) facts.push([(live.name === 'Special deal' ? 'Sale' : live.name) + ' ends', date(now.end)]);
     const before = sales.filter((x) => !x.live).pop();
-    if (before) facts.push([live ? 'Sale before this' : 'Last sale', `${withCut(before.p)}, ${date(before.p.t)}`]);
+    if (before) facts.push([live ? 'Sale before this' : 'Last sale', `${withCut(before.p)}, ${date(before.start || before.p.t)}`]);
     else if (now.cut && now.regular) facts.push(['Full price', money(now.regular)]);
     const next = BIG_SALES.find((x) => x.start > time);
     if (next) facts.push(['Next big sale', `${next.name}, ${date(next.start)}`]);
@@ -233,9 +240,10 @@
       return !prev ? 'Full price' : prev.cut ? 'Sale over' : p.price > prev.price ? 'Price went up' : 'Price went down';
     };
     const when = (p, i) => {
-      const end = until(i), from = (p.late ? 'by ' : '') + date(p.t);
-      if (!end) return p.cut && p.end ? (p.late ? `On sale until ${date(p.end)}` : `${from} to ${date(p.end)}`) : `Since ${date(p.t)}`;
-      return `${from} to ${date(end)}, ${plural(Math.max(1, Math.round((end - p.t) / DAY)), p.late)}`;
+      const end = until(i), start = startOf(p, end || p.end);
+      if (!end && !p.cut) return `Since ${date(p.t)}`;
+      if (!end) return p.end ? (start ? `${date(start)} to ${date(p.end)}` : `On sale until ${date(p.end)}`) : start ? `Since ${date(start)}` : 'On sale now';
+      return start ? `${date(start)} to ${date(end)}, ${plural(Math.max(1, Math.round((end - start) / DAY)))}` : `Until ${date(end)}`;
     };
     const editions = [];
     for (const o of (s.showEditions && item.purchase_options) || []) {
@@ -251,7 +259,7 @@
       points: points.map((p, i) => ({ t: p.t, price: p.price, cut: p.cut, name: title(p, i), text: withCut(p), when: when(p, i) })),
       sales: sales.reverse().map((x) => ({
         end: x.end || time, low: same(x.p.price, bottom),
-        cells: [x.name, (x.p.late ? 'by ' : '') + date(x.p.t), x.live ? 'now' : plural(x.days, x.p.late), withCut(x.p)]
+        cells: [x.name, x.start ? date(x.start) : 'Not known', x.live ? 'now' : plural(x.days, !x.start), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
