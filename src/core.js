@@ -35,8 +35,7 @@
   const DEFAULTS = {
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
     showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true,
-    siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
-    linkItad: false, linkGg: false, linkWiki: false
+    linkItad: false, linkGg: false
   };
   const DAY = 864e5;
   // Website buttons. "all" means it also works for packages and bundles.
@@ -46,8 +45,7 @@
     { on: 'linkOpen', name: 'Open-SteamDB', when: 'found', url: (k) => `https://steam.s-db.org/${k}` },
     { on: 'linkOpen', name: 'Open-SteamDB', when: 'missing', text: 'Ask Open-SteamDB to add this game', url: (k) => `https://steam.s-db.org/request?id=${k.slice(4)}` },
     { on: 'linkItad', name: 'IsThereAnyDeal', all: true, url: (k) => `https://isthereanydeal.com/steam/${k}/` },
-    { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` },
-    { on: 'linkWiki', name: 'PCGamingWiki', url: (k) => `https://www.pcgamingwiki.com/api/appid.php?appid=${k.slice(4)}` }
+    { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` }
   ];
   // Steam's big sales, from Valve's own calendar (they start and end at 10:00 Pacific time).
   const BIG_SALES = [
@@ -252,7 +250,6 @@
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
-      sites: s.siteShark || s.siteGg || s.siteItad,
       note: noteText(archive, page, since, whole)
     };
   }

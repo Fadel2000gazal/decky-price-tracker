@@ -45,12 +45,8 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 
 Nothing is taken from SteamDB. Their rules do not allow it.
 
-## Other websites
-Choose them in the plugin settings.
-- **Buttons:** SteamDB (on), Open-SteamDB (on), IsThereAnyDeal, GG.deals, PCGamingWiki, or your own website. You choose which one is the main button.
-- **Prices, all off at first:** CheapShark (no key, US dollars), GG.deals (free key from gg.deals/settings), IsThereAnyDeal (key).
-
-These show the cheapest price in other stores. They never change the Steam graph. Keys stay on your Deck and are sent only to the website they belong to.
+## Website buttons
+Choose them in the plugin settings: SteamDB (on), Open-SteamDB (on), IsThereAnyDeal, GG.deals, or your own website. You choose which one is the main button. They only open the website.
 
 ## Good to know
 - "by 25/12/2026" means the price was already there when saving started.

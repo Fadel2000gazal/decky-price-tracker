@@ -38,8 +38,7 @@
   const DEFAULTS = {
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
     showGraph: true, showList: true, showEditions: true, mainLink: 'SteamDB', ownUrl: '', email: '', showSteamDb: true, linkOpen: true,
-    siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
-    linkItad: false, linkGg: false, linkWiki: false
+    linkItad: false, linkGg: false
   };
   const DAY = 864e5;
   // Website buttons. "all" means it also works for packages and bundles.
@@ -49,8 +48,7 @@
     { on: 'linkOpen', name: 'Open-SteamDB', when: 'found', url: (k) => `https://steam.s-db.org/${k}` },
     { on: 'linkOpen', name: 'Open-SteamDB', when: 'missing', text: 'Ask Open-SteamDB to add this game', url: (k) => `https://steam.s-db.org/request?id=${k.slice(4)}` },
     { on: 'linkItad', name: 'IsThereAnyDeal', all: true, url: (k) => `https://isthereanydeal.com/steam/${k}/` },
-    { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` },
-    { on: 'linkWiki', name: 'PCGamingWiki', url: (k) => `https://www.pcgamingwiki.com/api/appid.php?appid=${k.slice(4)}` }
+    { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` }
   ];
   // Steam's big sales, from Valve's own calendar (they start and end at 10:00 Pacific time).
   const BIG_SALES = [
@@ -255,7 +253,6 @@
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
       links: makeLinks(key, s, page),
-      sites: s.siteShark || s.siteGg || s.siteItad,
       note: noteText(archive, page, since, whole)
     };
   }
@@ -589,35 +586,9 @@
       });
       foot.append(links);
     }
-    if (r.sites) {
-      const sites = make('div', 'pc-sites');
-      sites.append(make('span', 'pc-dim', 'Other websites: loading...'));
-      body.append(sites);
-    }
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
     return settled().then(() => show(16));
-  }
-
-  // Fills in the other websites after the box is already on the page.
-  function fillSites(key, rows) {
-    const box = document.getElementById('pricecheck-box');
-    const area = box && box.dataset.key === key && box.querySelector('.pc-sites');
-    if (!area) return;
-    const title = document.createElement('span');
-    title.className = 'pc-dim';
-    title.textContent = 'Other websites';
-    area.replaceChildren(title, ...rows.map((r) => {
-      const row = document.createElement(r.url ? 'button' : 'div');
-      row.className = 'pc-site';
-      if (r.url) { row.type = 'button'; row.addEventListener('click', () => { location.href = r.url; }); }
-      [['b', r.name], ['span', r.now], ['span', r.low || '']].forEach(([tag, text]) => {
-        const e = document.createElement(tag);
-        e.textContent = text;
-        row.append(e);
-      });
-      return row;
-    }));
   }
 
   // Open-SteamDB's request form, opened with our button. Fills in what the user saved in the settings.
@@ -702,8 +673,6 @@
 #pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
-#pricecheck-box .pc-sites{display:grid;gap:4px;margin-top:12px}
-#pricecheck-box .pc-site{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:4px 12px;width:100%;padding:6px 10px;border-radius:2px;background:#0000004d;text-align:left}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:560px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:210px}#pricecheck-box .pc-sales{grid-column:1/-1}#pricecheck-box .pc-main>:last-child:nth-child(2){grid-column:auto}}
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
@@ -791,7 +760,6 @@
     return [...out.values()];
   }
 
-  // Other websites, only when turned on. Each one fails alone, without touching the Steam prices.
   async function ask(url, body, onMissing) {
     const slow = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 10000));
     const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'GET' };
@@ -802,57 +770,6 @@
     if (status !== 200) throw new Error('no answer');
     return typeof res.result.body === 'string' ? JSON.parse(res.result.body) : res.result.body;
   }
-  const cash = (amount, currency) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
-
-  const SITES = [
-    { on: 'siteShark', name: 'CheapShark', apps: true, load: async (key, s, date) => {
-      const [found] = await ask(`https://www.cheapshark.com/api/1.0/games?steamAppID=${key.slice(4)}`);
-      if (!found) return null;
-      const [game, stores] = await Promise.all([
-        ask(`https://www.cheapshark.com/api/1.0/games?id=${found.gameID}`),
-        cached('shark-stores', 1440, () => ask('https://www.cheapshark.com/api/1.0/stores'))
-      ]);
-      const deal = [...(game.deals || [])].sort((a, b) => a.price - b.price)[0];
-      if (!deal) return null;
-      const store = stores.find((x) => x.storeID === deal.storeID)?.storeName;
-      const low = game.cheapestPriceEver;
-      return { now: cash(+deal.price, 'USD') + (store ? ` at ${store}` : ''), low: low?.price ? `Lowest ${cash(+low.price, 'USD')}, ${date(low.date * 1000)}` : '',
-        url: `https://www.cheapshark.com/redirect?dealID=${deal.dealID}` };
-    } },
-    { on: 'siteGg', name: 'GG.deals', key: 'ggKey', load: async (key, s) => {
-      const [type, id] = key.split('/');
-      const area = ['AU', 'BE', 'BR', 'CA', 'CH', 'DE', 'DK', 'ES', 'FI', 'FR', 'GB', 'IE', 'IT', 'NL', 'NO', 'PL', 'SE', 'US'].includes(s.country) ? s.country.toLowerCase() : region(s.country) === 'EUR' ? 'eu' : 'us';
-      const res = await ask(`https://api.gg.deals/v1/prices/by-steam-${type}-id/?ids=${id}&key=${encodeURIComponent(s.ggKey)}&region=${area}`);
-      const p = res.data?.[id]?.prices;
-      if (!p?.currentRetail) return null;
-      return { now: cash(+p.currentRetail, p.currency), low: p.historicalRetail ? `Lowest ${cash(+p.historicalRetail, p.currency)}` : '', url: res.data[id].url };
-    } },
-    { on: 'siteItad', name: 'IsThereAnyDeal', key: 'itadKey', load: async (key, s, date) => {
-      const k = encodeURIComponent(s.itadKey);
-      const ids = await ask(`https://api.isthereanydeal.com/lookup/id/shop/61/v1?key=${k}`, [key]);
-      if (!ids[key]) return null;
-      const res = await ask(`https://api.isthereanydeal.com/games/overview/v2?key=${k}&country=${s.country}`, [ids[key]]);
-      const p = res.prices?.[0], show = (x) => cash(x.price.amount, x.price.currency);
-      if (!p?.current) return null;
-      return { now: `${show(p.current)} at ${p.current.shop.name}`, low: p.lowest ? `Lowest ${show(p.lowest)}, ${date(Date.parse(p.lowest.timestamp))}` : '',
-        url: `https://isthereanydeal.com/steam/${key}/` };
-    } }
-  ];
-
-  async function otherSites(key, s) {
-    const date = dateWriter(s.dateFormat);
-    return Promise.all(SITES.filter((x) => s[x.on]).map(async (x) => {
-      if (x.key && !s[x.key]) return { name: x.name, now: 'Add your key in the plugin settings.' };
-      if (x.apps && !key.startsWith('app/')) return { name: x.name, now: 'Does not cover packages.' };
-      try {
-        const row = await cached(`${x.on} ${key} ${s.country} ${s.dateFormat} ${s[x.key] || ''}`, 60, () => x.load(key, s, date));
-        return { name: x.name, ...(row || { now: 'Not found there.' }) };
-      } catch (e) {
-        return { name: x.name, now: String(e.message) === 'refused' ? (x.key ? 'The key was not accepted.' : 'The website refused the request.') : 'Could not load now.' };
-      }
-    }));
-  }
-
   const record = (key, country, now) => call('record_price', {
     app_id: key.replace(/^app\//, ''), country, point: { t: Date.now(), currency: region(country), price: now.price, regular: now.regular, cut: now.cut, end: now.end, kind: now.kind }
   });
@@ -914,10 +831,6 @@
         if (!alive() || report.message) { if (alive()) setState(report.message); return; }
         if (v === 'shown') {
           setState('Working. Box shown.');
-          if (report.sites) {
-            const rows = await otherSites(tab.key, s);
-            if (alive()) await evaluate(id, `(${fillSites})(${JSON.stringify(tab.key)},${JSON.stringify(rows)})`);
-          }
         }
         else if (v === 'noplace') { setState('Prices loaded, but no place for the box on this page.'); tab.retry = Date.now() + 30000; }
       } catch (e) {
@@ -988,13 +901,13 @@
   }
 
   // The text is saved only when you press the button. Decky's own field opens the Steam keyboard.
-  function KeyField({ name, label, description, value, open, check }) {
+  function KeyField({ name, label, description, value, check }) {
     const [text, setText] = React.useState(value);
     React.useEffect(() => setText(value), [value]);
     const clean = (text || '').trim();
     const wrong = !!clean && !!check && !check(clean);
     return h(React.Fragment, null,
-      h(DFL.TextField, { label, description, bIsPassword: !open, value: text, onChange: (e) => setText(e.target.value) }),
+      h(DFL.TextField, { label, description, value: text, onChange: (e) => setText(e.target.value) }),
       (clean || value) && h(DFL.ButtonItem, { layout: 'below', disabled: clean === value || wrong, onClick: () => save({ [name]: clean }) }, wrong ? 'Not complete yet' : clean !== value ? (clean ? 'Save' : 'Remove') : 'Saved'));
   }
 
@@ -1017,31 +930,25 @@
         toggle('enabled', 'Show on store pages', 'Status: ' + state),
         pick('country', 'Country', [['auto', 'Automatic'], ...Object.entries(COUNTRIES).sort((a, b) => a[1].localeCompare(b[1]))], 'The country of your Steam account.'),
         pick('dateFormat', 'Dates', [['DMY', '31/12/2026'], ['MDY', '12/31/2026'], ['YMD', '2026-12-31']])),
-      h(DFL.PanelSection, { title: 'Box' },
+      h(DFL.PanelSection, { title: 'Price box' },
         pick('position', 'Position', [['top', 'Under HowLongToBeat'], ['buy', 'Above the buy button']]),
         toggle('showGraph', 'Graph'),
+        (s.showGraph || s.showList) && pick('span', 'Open with', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showList', 'Past sales'),
         s.showList && pick('rows', 'Sales in the list', [[4, '4'], [6, '6'], [10, '10'], [20, '20']]),
-        (s.showGraph || s.showList) && pick('span', 'Open with', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showEditions', 'Other versions')),
+      h(DFL.PanelSection, { title: 'Website buttons' },
+        pick('mainLink', 'Main button', [['SteamDB', 'SteamDB'], ['Open-SteamDB', 'Open-SteamDB'], ['IsThereAnyDeal', 'IsThereAnyDeal'], ['GG.deals', 'GG.deals'], ...(ownSite(s.ownUrl) ? [['own', ownSite(s.ownUrl)]] : []), ['off', 'None']], 'The blue one, always first.'),
+        [['showSteamDb', 'SteamDB'], ['linkOpen', 'Open-SteamDB'], ['linkItad', 'IsThereAnyDeal'], ['linkGg', 'GG.deals']]
+          .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
+        row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, check: ownSite }), 'ownUrl')),
+      s.email && h(DFL.PanelSection, { title: 'Ask for a missing game' },
+        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, check: isEmail }), 'email')),
       h(DFL.PanelSection, { title: 'Where prices come from' },
         row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
           h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
           h('div', null, h('b', null, 'Price now: '), 'Steam.'),
           h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
-      h(DFL.PanelSection, { title: 'Website buttons' },
-        pick('mainLink', 'Main button', [['SteamDB', 'SteamDB'], ['Open-SteamDB', 'Open-SteamDB'], ['IsThereAnyDeal', 'IsThereAnyDeal'], ['GG.deals', 'GG.deals'], ['PCGamingWiki', 'PCGamingWiki'], ...(ownSite(s.ownUrl) ? [['own', ownSite(s.ownUrl)]] : []), ['off', 'None']], 'The blue one, always first.'),
-        [['showSteamDb', 'SteamDB'], ['linkOpen', 'Open-SteamDB'], ['linkItad', 'IsThereAnyDeal'], ['linkGg', 'GG.deals'], ['linkWiki', 'PCGamingWiki']]
-          .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
-        row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, open: true, check: ownSite }), 'ownUrl')),
-      s.email && h(DFL.PanelSection, { title: 'Ask for a missing game' },
-        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Filled into the Open-SteamDB form when you ask for a game, so you only press Send. It stays on your Deck. Empty the box and press Remove to forget it.', value: s.email, open: true, check: isEmail }), 'email')),
-      h(DFL.PanelSection, { title: 'Prices from other websites' },
-        toggle('siteShark', 'CheapShark', 'Other stores, in US dollars. No key needed.'),
-        toggle('siteGg', 'GG.deals', 'Official stores. Needs a free key.'),
-        s.siteGg && row(h(KeyField, { name: 'ggKey', label: 'GG.deals key', description: 'Make one at gg.deals/settings', value: s.ggKey }), 'ggKey'),
-        toggle('siteItad', 'IsThereAnyDeal', 'Many stores. Needs a key.'),
-        s.siteItad && row(h(KeyField, { name: 'itadKey', label: 'IsThereAnyDeal key', description: 'New keys may be paused.', value: s.itadKey }), 'itadKey')),
       h(DFL.PanelSection, { title: 'About' },
         row(h('div', { style: { background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, padding: '12px 14px', fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
           h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 } },
@@ -1056,7 +963,7 @@
     api = serverApi;
     let gone = false;
     call('get_settings')
-      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; if (!saved.mainLink && saved.showSteamDb === false) settings.mainLink = 'off'; listeners.forEach((f) => f(settings)); })
+      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; if (settings.mainLink === 'PCGamingWiki') settings.mainLink = DEFAULTS.mainLink; if (!saved.mainLink && saved.showSteamDb === false) settings.mainLink = 'off'; listeners.forEach((f) => f(settings)); })
       .catch((e) => console.error('[Decky Price Tracker]', e))
       .finally(() => { if (!gone) watcher = watchStore(); });
     return {

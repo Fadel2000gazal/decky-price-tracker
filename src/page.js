@@ -319,35 +319,9 @@
       });
       foot.append(links);
     }
-    if (r.sites) {
-      const sites = make('div', 'pc-sites');
-      sites.append(make('span', 'pc-dim', 'Other websites: loading...'));
-      body.append(sites);
-    }
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
     return settled().then(() => show(16));
-  }
-
-  // Fills in the other websites after the box is already on the page.
-  function fillSites(key, rows) {
-    const box = document.getElementById('pricecheck-box');
-    const area = box && box.dataset.key === key && box.querySelector('.pc-sites');
-    if (!area) return;
-    const title = document.createElement('span');
-    title.className = 'pc-dim';
-    title.textContent = 'Other websites';
-    area.replaceChildren(title, ...rows.map((r) => {
-      const row = document.createElement(r.url ? 'button' : 'div');
-      row.className = 'pc-site';
-      if (r.url) { row.type = 'button'; row.addEventListener('click', () => { location.href = r.url; }); }
-      [['b', r.name], ['span', r.now], ['span', r.low || '']].forEach(([tag, text]) => {
-        const e = document.createElement(tag);
-        e.textContent = text;
-        row.append(e);
-      });
-      return row;
-    }));
   }
 
   // Open-SteamDB's request form, opened with our button. Fills in what the user saved in the settings.
@@ -432,8 +406,6 @@
 #pricecheck-box button.pc-ask.pc-ask{background:linear-gradient(to right,#75b022,#588a1b);color:#fff}
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
-#pricecheck-box .pc-sites{display:grid;gap:4px;margin-top:12px}
-#pricecheck-box .pc-site{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:4px 12px;width:100%;padding:6px 10px;border-radius:2px;background:#0000004d;text-align:left}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:560px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:210px}#pricecheck-box .pc-sales{grid-column:1/-1}#pricecheck-box .pc-main>:last-child:nth-child(2){grid-column:auto}}
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
