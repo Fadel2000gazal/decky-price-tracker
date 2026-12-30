@@ -252,9 +252,11 @@
       try {
         if (!settings.enabled) setState('Turned off.');
         else {
-          const list = JSON.parse(await call('get_tabs')).filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
+          const all = JSON.parse(await call('get_tabs'));
+          for (const t of all) if (t.url?.startsWith('https://steam.s-db.org/request?id=')) await evaluate(t.id, `(${fillRequest})(${JSON.stringify(settings.email)})`).catch(() => {});
+          const list = all.filter((t) => t.url?.startsWith('https://store.steampowered.com/'));
           for (const id of [...tabs.keys()]) if (!list.some((t) => t.id === id)) tabs.delete(id);
-          open = list.length > 0;
+          open = list.length > 0 || all.some((t) => t.url?.startsWith('https://steam.s-db.org/'));
           if (!open) setState('Waiting for the Steam store to open.');
           for (const t of list) {
             const m = /^\/(app|sub|bundle)\/(\d+)/.exec(new URL(t.url).pathname);
@@ -306,14 +308,15 @@
     watcher?.refresh();
   }
 
-  // The key is saved only when you press the button.
-  function KeyField({ name, label, description, value }) {
+  // The text is saved only when you press the button. Decky's own field opens the Steam keyboard.
+  function KeyField({ name, label, description, value, open, check }) {
     const [text, setText] = React.useState(value);
     React.useEffect(() => setText(value), [value]);
     const clean = (text || '').trim();
+    const wrong = !!clean && !!check && !check(clean);
     return h(React.Fragment, null,
-      h(DFL.TextField, { label, description, bIsPassword: true, value: text, onChange: (e) => setText(e.target.value) }),
-      h(DFL.ButtonItem, { layout: 'below', disabled: clean === value, onClick: () => save({ [name]: clean }) }, clean === value ? (value ? 'Key saved' : 'Type your key first') : 'Save key'));
+      h(DFL.TextField, { label, description, bIsPassword: !open, value: text, onChange: (e) => setText(e.target.value) }),
+      h(DFL.ButtonItem, { layout: 'below', disabled: clean === value || wrong, onClick: () => save({ [name]: clean }) }, wrong ? 'Not complete yet' : clean !== value ? (clean ? 'Save' : 'Remove') : value ? 'Saved' : 'Type it first'));
   }
 
   function Panel() {
@@ -349,11 +352,12 @@
           h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source'),
         link('Open-SteamDB website', 'https://steam.s-db.org/')),
       h(DFL.PanelSection, { title: 'Website buttons' },
-        toggle('showSteamDb', 'SteamDB', 'Opens the full price history.'),
-        toggle('linkOpen', 'Open-SteamDB', 'Opens the game there. If the game is missing, it opens the form to ask for it.'),
-        toggle('linkItad', 'IsThereAnyDeal'),
-        toggle('linkGg', 'GG.deals'),
-        toggle('linkWiki', 'PCGamingWiki')),
+        pick('mainLink', 'Main button', [['SteamDB', 'SteamDB'], ['Open-SteamDB', 'Open-SteamDB'], ['IsThereAnyDeal', 'IsThereAnyDeal'], ['GG.deals', 'GG.deals'], ['PCGamingWiki', 'PCGamingWiki'], ...(ownSite(s.ownUrl) ? [['own', ownSite(s.ownUrl)]] : []), ['off', 'None']], 'The blue one, always first.'),
+        [['showSteamDb', 'SteamDB'], ['linkOpen', 'Open-SteamDB'], ['linkItad', 'IsThereAnyDeal'], ['linkGg', 'GG.deals'], ['linkWiki', 'PCGamingWiki']]
+          .filter(([, name]) => name !== s.mainLink).map(([on, name]) => toggle(on, name)),
+        row(h(KeyField, { name: 'ownUrl', label: 'Your own website', description: 'Put {id} where the game number goes, like https://example.com/app/{id}', value: s.ownUrl, open: true, check: ownSite }), 'ownUrl')),
+      h(DFL.PanelSection, { title: 'Ask for a missing game' },
+        row(h(KeyField, { name: 'email', label: 'Your email', description: 'Type it once. When you ask Open-SteamDB to add a game, it is filled in for you and you only press Send. It stays on your Deck until then.', value: s.email, open: true, check: (x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x) }), 'email')),
       h(DFL.PanelSection, { title: 'ProtonDB rating' },
         pick('proton', 'Show it', [['desktop', 'In the normal store'], ['all', 'Gaming Mode too'], ['off', 'Off']], 'Under Steam Deck Compatibility. The normal store is the one in Desktop Mode.')),
       h(DFL.PanelSection, { title: 'Prices from other websites' },
@@ -379,7 +383,7 @@
     api = serverApi;
     let gone = false;
     call('get_settings')
-      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; listeners.forEach((f) => f(settings)); })
+      .then((saved) => { settings = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, saved[k] ?? DEFAULTS[k]])); if (!['top', 'buy'].includes(settings.position)) settings.position = 'top'; if (!saved.mainLink && saved.showSteamDb === false) settings.mainLink = 'off'; listeners.forEach((f) => f(settings)); })
       .catch((e) => console.error('[Decky Price Tracker]', e))
       .finally(() => { if (!gone) watcher = watchStore(); });
     return {

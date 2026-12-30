@@ -94,7 +94,58 @@
     // Middle: graph with a real button on every price change, so the controller and touch can pick them
     const graph = r.showGraph && make('div', 'pc-graph');
     const sales = r.showList && make('div', 'pc-sales');
-    if (graph) main.append(graph);
+    // Zoom: buttons for the controller and touch, or drag over the graph with a finger or mouse.
+    const chart = graph && make('div', 'pc-chart');
+    const view = { from: 0, to: 0, min: 0, dot: null };
+    const move = (from, to) => {
+      const end = r.end, span = Math.min(Math.max(to - from, 3 * 864e5), end - view.min);
+      const a = Math.min(Math.max(from, view.min), end - span);
+      drawGraph(a, a + span);
+    };
+    const zoom = (by) => {
+      const span = view.to - view.from;
+      const at = view.dot > view.from && view.dot < view.to ? view.dot : view.from + span / 2;
+      const next = Math.max(span * by, 3 * 864e5);
+      move(at - (at - view.from) * next / span, at + (view.to - at) * next / span);
+    };
+    const shift = (by) => { const d = (view.to - view.from) * by; move(view.from + d, view.to + d); };
+    const tools = {};
+    if (chart) {
+      const bar = make('div', 'pc-zoom');
+      bar.setAttribute('data-panel', '{"flow-children":"row"}');
+      [['left', '\u25C0', 'Earlier', () => shift(-0.5)], ['out', '\u2212', 'Zoom out', () => zoom(2)], ['in', '+', 'Zoom in', () => zoom(0.5)], ['right', '\u25B6', 'Later', () => shift(0.5)]].forEach(([name, sign, text, run]) => {
+        const b = button('pc-tool', sign, run);
+        b.title = text;
+        b.setAttribute('aria-label', text);
+        tools[name] = b;
+        bar.append(b);
+      });
+      chart.append(graph, bar);
+      let start = null, mark = null;
+      const x = (e) => { const g = graph.getBoundingClientRect(); return Math.min(Math.max((e.clientX - g.left) / g.width * 100, 0), 100); };
+      const time = (n) => view.from + Math.min(Math.max((n - 2) / 95, 0), 1) * (view.to - view.from);
+      const stop = () => { start = null; if (mark) mark.remove(); mark = null; };
+      graph.addEventListener('pointerdown', (e) => { if (e.isPrimary && !e.button) start = x(e); });
+      graph.addEventListener('pointermove', (e) => {
+        if (start === null || !e.isPrimary) return;
+        const n = x(e);
+        if (!mark) {
+          if (Math.abs(n - start) < 4) return;
+          mark = make('div', 'pc-mark');
+          graph.append(mark);
+          graph.setPointerCapture(e.pointerId);
+        }
+        mark.style.left = Math.min(start, n) + '%';
+        mark.style.width = Math.abs(n - start) + '%';
+      });
+      graph.addEventListener('pointerup', (e) => {
+        const from = start, wide = !!mark, n = x(e);
+        stop();
+        if (wide) move(time(Math.min(from, n)), time(Math.max(from, n)));
+      });
+      graph.addEventListener('pointercancel', stop);
+      main.append(chart);
+    }
     if (sales) main.append(sales);
     body.append(main);
 
@@ -111,11 +162,10 @@
       }
       return out.filter((k) => (k.t - t0) / (t1 - t0) < 0.92);
     };
-    const drawGraph = (from) => {
-      const t0 = Math.max(from, r.points[0].t), t1 = Math.max(r.end, t0 + 1);
+    const drawGraph = (t0, t1) => {
       let first = 0;
       r.points.forEach((p, i) => { if (p.t <= t0) first = i; });
-      const list = r.points.slice(first);
+      const list = r.points.slice(first).filter((p, i) => !i || p.t < t1);
       const prices = list.map((p) => p.price);
       const hi = Math.max(...prices), lo = Math.min(...prices);
       const X = (t) => 2 + ((Math.max(t, t0) - t0) / (t1 - t0)) * 95;
@@ -149,6 +199,7 @@
       const dots = [];
       const pick = (i) => {
         const p = list[i], x = X(p.t), y = Y(p.price);
+        view.dot = p.t;
         dots.forEach((b, n) => b.classList.toggle('pc-on', n === i));
         guide.style.left = x + '%';
         tip.replaceChildren(make('b', '', p.name), make('strong', p.cut ? 'pc-green' : '', p.text), make('span', '', p.when));
@@ -175,7 +226,17 @@
         if (i >= 0 && m.target.classList.contains('gpfocus') && !m.target.classList.contains('pc-on')) pick(i);
       })).observe(row, { attributes: true, attributeFilter: ['class'], subtree: true });
       graph.append(row);
-      pick(list.length - 1);
+      const kept = list.findIndex((p) => p.t === view.dot);
+      pick(kept < 0 ? list.length - 1 : kept);
+      view.from = t0;
+      view.to = t1;
+      // Only looks switched off, so the controller does not lose its place.
+      const off = (b, yes) => { b.classList.toggle('pc-off', yes); b.setAttribute('aria-disabled', yes); };
+      const span = t1 - t0;
+      off(tools.left, t0 <= view.min);
+      off(tools.right, t1 >= r.end);
+      off(tools.out, t0 <= view.min && t1 >= r.end);
+      off(tools.in, span <= 3 * 864e5 || r.points.length < 2);
     };
 
     const drawSales = (from) => {
@@ -197,7 +258,11 @@
     tabs.setAttribute('data-panel', '{"flow-children":"row"}');
     const choose = (tab) => {
       [...tabs.children].forEach((b) => b.classList.toggle('pc-on', b.textContent === tab.name));
-      if (graph) drawGraph(tab.from);
+      if (graph) {
+        view.min = Math.max(tab.from, r.points[0].t);
+        view.dot = null;
+        drawGraph(view.min, Math.max(r.end, view.min + 1));
+      }
       if (sales) drawSales(tab.from);
     };
     r.tabs.forEach((tab) => {
@@ -312,6 +377,27 @@
     }));
   }
 
+  // Open-SteamDB's request form, opened with our button. Fills in what the user saved in the settings.
+  // It never sends anything: the user checks it and presses Send, and the site's own human check stays as it is.
+  function fillRequest(email) {
+    const form = document.querySelector('form.ask');
+    if (!form || form.dataset.pricecheck) return 'done';
+    const rest = form.querySelector('.rest'), send = form.querySelector('.go'), mail = form.elements.email;
+    const player = form.querySelector('.picks button[value="player"]');
+    if (!rest || !send || !mail || !player) return 'changed';
+    if (rest.inert) return 'wait'; // the site is still looking up the game, or it can not be asked for
+    form.dataset.pricecheck = '1';
+    if (!form.querySelector('.picks [aria-pressed="true"]')) player.click();
+    if (email && !mail.value) {
+      mail.value = email;
+      mail.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const next = mail.value ? send : mail;
+    next.scrollIntoView({ block: 'center' });
+    next.focus();
+    return 'filled';
+  }
+
   const CSS = `
 #pricecheck-box{display:block!important;box-sizing:border-box;width:100%;margin:8px 0!important;padding:10px 12px;background:var(--pc-bg,#141e2a);color:#dfe6ee;font:400 13px/1.4 "Motiva Sans",Arial,sans-serif;text-align:start;container-type:inline-size;overflow-anchor:none}
 #pricecheck-box *{box-sizing:border-box;font-family:inherit;text-transform:none;letter-spacing:0}
@@ -333,7 +419,11 @@
 #pricecheck-box :is(dt,.pc-dim,th){color:#a9b6c6;font-weight:400}
 #pricecheck-box dd{color:#fff;font-weight:600}
 #pricecheck-box td:not(:first-child){white-space:nowrap}
-#pricecheck-box .pc-graph{position:relative;height:190px;background:#0000004d;border-radius:2px;overflow:hidden}
+#pricecheck-box .pc-zoom{display:flex;gap:6px;margin-top:6px}
+#pricecheck-box .pc-tool{flex:1 1 0;min-height:34px;padding:4px 10px;border-radius:2px;background:#ffffff26;font-size:16px;font-weight:700}
+#pricecheck-box .pc-tool.pc-off{opacity:.35}
+#pricecheck-box .pc-mark{position:absolute;top:0;bottom:0;background:#1a9fff55;border:solid #1a9fff;border-width:0 1px;pointer-events:none}
+#pricecheck-box .pc-graph{touch-action:pan-y;user-select:none;position:relative;height:190px;background:#0000004d;border-radius:2px;overflow:hidden}
 #pricecheck-box svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pricecheck-box path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
 #pricecheck-box .pc-line{stroke:#67c1f5}
