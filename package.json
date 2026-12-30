@@ -1,6 +1,6 @@
 {
   "name": "decky-price-tracker",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Shows Steam's own price history and past sales in your country on game, DLC and package pages. Vibe coded: written with AI.",
   "author": "Fadel2000gazal",
   "main": "dist/index.js",

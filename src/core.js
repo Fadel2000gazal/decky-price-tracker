@@ -21,7 +21,7 @@
   const RANGES = [['6M', 183], ['1Y', 365.25], ['2Y', 730.5], ['3Y', 1095.75], ['All', 0]];
   const DEFAULTS = {
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
-    showGraph: true, showList: true, showEditions: true, showSteamDb: true, daily: false,
+    showGraph: true, showList: true, showEditions: true, showSteamDb: true, linkOpen: true, daily: false,
     siteShark: false, siteGg: false, siteItad: false, ggKey: '', itadKey: '',
     linkItad: false, linkGg: false, proton: 'desktop', linkWiki: false
   };
@@ -29,6 +29,9 @@
   // Website buttons. "all" means it also works for packages and bundles.
   const LINKS = [
     { on: 'showSteamDb', name: 'SteamDB', text: 'Full history on SteamDB', all: true, url: (k) => `https://steamdb.info/${k}/` },
+    // Open-SteamDB: the game's page when it has one, else its own request form with the game filled in.
+    { on: 'linkOpen', name: 'Open-SteamDB', when: 'found', text: 'See it on Open-SteamDB', url: (k) => `https://steam.s-db.org/${k}` },
+    { on: 'linkOpen', name: 'Open-SteamDB', when: 'missing', text: 'Ask Open-SteamDB to add this game', url: (k) => `https://steam.s-db.org/request?id=${k.slice(4)}` },
     { on: 'linkItad', name: 'IsThereAnyDeal', all: true, url: (k) => `https://isthereanydeal.com/steam/${k}/` },
     { on: 'linkGg', name: 'GG.deals', all: true, url: (k) => `https://gg.deals/steam/${k}/` },
     { on: 'proton', name: 'ProtonDB', url: (k) => `https://www.protondb.com/${k}` },
@@ -108,7 +111,7 @@
     });
   }
 
-  function makeReport(key, item, archive, seen, s, time) {
+  function makeReport(key, item, archive, seen, s, time, missing) {
     const base = { key, position: s.position };
     const best = item && item.success === 1 ? item.best_purchase_option : null;
     if (!best || !(+best.final_price_in_cents > 0)) {
@@ -123,6 +126,9 @@
     const date = dateWriter(s.dateFormat);
     const withCut = (p) => money(p.price) + (p.cut ? ` (-${p.cut}%)` : '');
     const until = (i) => points[i + 1]?.t || null;
+
+    // Open-SteamDB takes requests for games only, not for DLC or demos.
+    const page = archive ? 'found' : missing && !item.type ? 'missing' : '';
 
     // "All-time" is only true when prices were saved since the release day.
     const released = (item.release?.steam_release_date || 0) * 1000;
@@ -205,9 +211,9 @@
         cells: [x.name, (x.p.late ? 'by ' : '') + date(x.p.t), x.live ? 'now' : plural(x.days, x.p.late), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
-      links: LINKS.filter((l) => s[l.on] && s[l.on] !== 'off' && (l.all || key.startsWith('app/'))).map((l) => ({ text: l.text || l.name, url: l.url(key), main: l.name === 'SteamDB', proton: l.name === 'ProtonDB' })),
+      links: LINKS.filter((l) => s[l.on] && s[l.on] !== 'off' && (l.all || key.startsWith('app/')) && (!l.when || l.when === page)).map((l) => ({ text: l.text || l.name, url: l.url(key), main: l.name === 'SteamDB', proton: l.name === 'ProtonDB' })),
       sites: s.siteShark || s.siteGg || s.siteItad,
-      note: (archive ? 'Past prices: Open-SteamDB. Price now: Steam.' : 'Prices from Steam, saved each time you open this page.') + (whole ? '' : ` History starts ${since}.`)
+      note: (archive ? 'Past prices come from Open-SteamDB, a free public archive. The price now comes from Steam.' : 'Prices come from Steam and are saved each time you open this page.' + (page === 'missing' ? ' Open-SteamDB does not follow this game yet.' : '')) + (whole ? '' : ` History starts ${since}.`)
     };
   }
 

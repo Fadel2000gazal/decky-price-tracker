@@ -1,5 +1,5 @@
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.3'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.4'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   let api;
   let settings = { ...DEFAULTS };
@@ -39,15 +39,18 @@
   // Past prices from the API of Open-SteamDB, a free public archive, for games, DLC and bundles.
   // One answer holds one day, and only the last few price changes are free to ask for. So this walks back
   // change by change, and keeps what it found on the Deck: next time it only asks for what is new.
-  // Returns null when Open-SteamDB does not follow this item.
+  // Returns null when Open-SteamDB has nothing for this item, and lists it here when it does not follow it at all.
+  const notFollowed = new Set();
   async function archivePrices(key, country) {
     const [type, id] = key.split('/');
     if (type === 'sub') return null;
     const name = `${region(country)}:${key}`;
     return cached('archive ' + name, 180, async () => {
+      notFollowed.delete(key);
       const saved = await call('price_history', { name, points: [] });
       try {
-        const found = await newPrices(`https://steam.s-db.org/v1/prices/${type === 'bundle' ? 'bundle/' : ''}${id}?currency=${region(country)}`, saved.length ? saved[saved.length - 1].t : 0);
+        const found = await newPrices(`https://steam.s-db.org/v1/prices/${type === 'bundle' ? 'bundle/' : ''}${id}?currency=${region(country)}`, saved.length ? saved[saved.length - 1].t : 0,
+          (body) => { if (body.includes('not_found')) notFollowed.add(key); });
         const all = found.length ? await call('price_history', { name, points: found }) : saved;
         return all.length ? all : null;
       } catch (e) {
@@ -58,13 +61,13 @@
     });
   }
   // Everything after the newest saved price. Nothing is kept when it stops halfway, so no price is skipped.
-  async function newPrices(url, newest) {
+  async function newPrices(url, newest, onMissing) {
     const out = new Map();
     const stop = Date.now() + 15000;
     let day = '';
     for (let i = 0; i < 8; i++) {
       if (Date.now() > stop) throw new Error('too slow');
-      const data = await ask(url + (day && '&date=' + day), null, true);
+      const data = await ask(url + (day && '&date=' + day), null, day ? () => {} : onMissing);
       if (!data?.price) break; // not followed, or older than the free limit
       const t = Date.parse(data.price.at);
       for (const e of [...(data.changes || []), data.price]) {
@@ -79,13 +82,13 @@
   }
 
   // Other websites, only when turned on. Each one fails alone, without touching the Steam prices.
-  async function ask(url, body, mayMiss) {
+  async function ask(url, body, onMissing) {
     const slow = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 10000));
     const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method: 'GET' };
     const res = await Promise.race([api.fetchNoCors(url, options), slow]);
     const status = res.success ? res.result.status || 200 : 0;
     if (status === 401 || status === 403) throw new Error('refused');
-    if (status === 404 && mayMiss) return null;
+    if (status === 404 && onMissing) { onMissing(JSON.stringify(res.result.body)); return null; }
     if (status !== 200) throw new Error('no answer');
     return typeof res.result.body === 'string' ? JSON.parse(res.result.body) : res.result.body;
   }
@@ -172,7 +175,7 @@
       if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
     }
     const archive = await past;
-    const report = makeReport(key, item, archive || null, seen, s, Date.now());
+    const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
     if (archive === undefined && report.note) report.note = 'Past prices could not be loaded now. Showing only what this plugin saved. ' + report.note;
     return report;
   }
@@ -341,6 +344,7 @@
         toggle('showEditions', 'Other versions')),
       h(DFL.PanelSection, { title: 'Website buttons' },
         toggle('showSteamDb', 'SteamDB', 'Opens the full price history.'),
+        toggle('linkOpen', 'Open-SteamDB', 'Where the past prices come from. If a game is missing there, the button opens the form to ask for it.'),
         toggle('linkItad', 'IsThereAnyDeal'),
         toggle('linkGg', 'GG.deals'),
         toggle('linkWiki', 'PCGamingWiki')),

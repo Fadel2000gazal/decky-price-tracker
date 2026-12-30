@@ -35,7 +35,8 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 
 - Today's price, when the sale ends, the lowest saved price, the sale before this one and the next big Steam sale.
 - A graph. Select a point with the controller or your finger to see the sale, price and dates.
-- A list of past sales with their names (like Winter Sale), dates and prices, other versions of the game, and a button for the full history on SteamDB.
+- A list of past sales with their names (like Winter Sale), dates and prices, other versions of the game, and buttons for the full history on SteamDB and the game's page on Open-SteamDB.
+- If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. You type your email and send it yourself. Please ask only for games you really want.
 
 ## Where prices come from
 - Price now: Steam.
@@ -46,7 +47,7 @@ Nothing is taken from SteamDB. Their rules do not allow it.
 
 ## Other websites
 Choose them in the plugin settings.
-- **Buttons:** SteamDB (on), IsThereAnyDeal, GG.deals, PCGamingWiki.
+- **Buttons:** SteamDB (on), Open-SteamDB (on), IsThereAnyDeal, GG.deals, PCGamingWiki.
 - **ProtonDB rating:** under Steam's "Steam Deck Compatibility" panel, in the normal store (Desktop Mode). Gaming Mode can be turned on in the settings. If a page has no such panel, it goes in the price box.
 - **Prices, all off at first:** CheapShark (no key, US dollars), GG.deals (free key from gg.deals/settings), IsThereAnyDeal (key).
 
