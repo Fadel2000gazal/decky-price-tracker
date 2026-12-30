@@ -134,6 +134,8 @@
     const list = LINKS.filter((l) => (l.name === s.mainLink || (s[l.on] && s[l.on] !== 'off')) && (l.all || app) && (!l.when || l.when === page))
       .map((l) => ({ name: l.name, text: l.text || 'See it on ' + l.name, url: l.url(key), ask: l.when === 'missing', main: l.name === s.mainLink }));
     if (own) list.push({ name: 'own', text: 'See it on ' + own, url: s.ownUrl.replaceAll('{id}', key.slice(4)), main: s.mainLink === 'own' });
+    // With many buttons, the ones after the main one only say the name, so they fit in one row.
+    if (list.length > 2) list.filter((l) => !l.ask && !l.main).forEach((l) => { l.text = l.name === 'own' ? own : l.name; });
     return list.sort((a, b) => !!b.ask - !!a.ask || b.main - a.main);
   }
 
