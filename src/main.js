@@ -277,6 +277,8 @@
             .map(([name, url]) => h(DFL.DialogButton, { key: name, style: { minWidth: 0, padding: '8px 4px', fontSize: 13 }, onClick: () => visit(url) }, name)))), 'sites'),
       DONATE && link('coffee', 'Buy me a coffee', DONATE));
     return h(React.Fragment, null,
+      h(DFL.PanelSection, null,
+        row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code. Expect mistakes.'), 'vibe')),
       h(DFL.PanelSection, { title: 'Main' },
         toggle('enabled', 'Show on store pages', 'Status: ' + state),
         pick('country', 'Country', [['auto', 'Automatic'], ...Object.entries(COUNTRIES).sort((a, b) => a[1].localeCompare(b[1]))], 'The country of your Steam account.', true),
@@ -284,7 +286,7 @@
       h(DFL.PanelSection, { title: 'Price box' },
         pick('position', 'Position', [['top', 'Under HowLongToBeat'], ['buy', 'Above the buy button']], undefined, true),
         toggle('showGraph', 'Graph'),
-        (s.showGraph || s.showList) && pick('span', 'Open with', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
+        (s.showGraph || s.showList) && pick('span', 'Time shown first', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showList', 'Past sales'),
         s.showList && pick('rows', 'Sales in the list', [[4, '4'], [6, '6'], [10, '10'], [20, '20']]),
         toggle('showEditions', 'Other versions')),
@@ -300,9 +302,7 @@
           h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive.'),
           h('div', null, h('b', null, 'Price now: '), 'Steam.'),
           h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
-      h(DFL.PanelSection, null, page('info', 'About', true),
-        // It can be selected, so the controller can scroll all the way down to it.
-        row(h(DFL.Focusable, { onActivate() {}, style: { fontSize: 13, lineHeight: 1.45, color: '#e8ca9e' } }, 'Vibe coded: an AI (Claude) wrote all the code. Expect mistakes.'), 'vibe')));
+      h(DFL.PanelSection, null, page('info', 'About', true)));
   }
 
   return (serverApi) => {
