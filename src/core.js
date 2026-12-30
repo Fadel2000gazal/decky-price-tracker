@@ -277,8 +277,8 @@
     if (before) facts.push([live ? 'Sale before this' : 'Last sale', `${withCut(before.p)}, ${date(before.start || before.p.t)}`]);
     else if (now.cut && now.regular) facts.push(['Full price', money(now.regular)]);
     const next = BIG_SALES.find((x) => x.start > time);
-    if (next) facts.push(['Next big sale', `${next.name}, ${date(next.start)}`]);
-    facts.push([live ? 'Sale after this (guess)' : 'Next sale (guess)', guessNext(sales, first, time, !!archive, date)]);
+    if (next) facts.push(['Next big Steam sale', `${next.name}, ${date(next.start)}`]);
+    facts.push(['Predicted next sale', guessNext(sales, first, time, !!archive, date)]);
     const runs = sales.filter((x, i) => !i || sales[i - 1].end !== x.p.t).length;
     if (runs >= 3 && age > 180 * DAY) {
       const months = Math.max(1, Math.round(age / DAY / 30.4 / runs));

@@ -42,7 +42,7 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 - Price now: Steam.
 - Past prices of games, DLC and bundles: the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026 and gives the last few price changes, so the history is still short. The plugin keeps them on your Deck, so the history grows. Open-SteamDB is not made by Valve, Steam or SteamDB.
 - Dates of Steam's big sales: [Steam's own page for developers](https://partner.steamgames.com/doc/marketing/discounts/seasonalsales), checked once a day, so new dates come without a plugin update.
-- Next sale: a guess, not a promise. It uses how often the game goes on sale and if it joined Steam's big sales. With few past prices, the guess is weak.
+- Predicted next sale: a guess, not a promise. It uses how often the game goes on sale and if it joined Steam's big sales. With few past prices, the guess is weak.
 - Packages, and anything Open-SteamDB does not follow: the price is saved each time you open the page.
 
 Nothing is taken from SteamDB. Their rules do not allow it.
