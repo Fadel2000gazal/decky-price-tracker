@@ -1,5 +1,5 @@
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.4'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.5'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   let api;
   let settings = { ...DEFAULTS };
@@ -174,7 +174,8 @@
       const first = makeReport(key, item, null, seen, s, Date.now());
       if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
     }
-    const archive = await past;
+    let archive = await past;
+    if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
     if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;

@@ -3,24 +3,37 @@
   const h = React.createElement;
   // ---------- Options ----------
   const COUNTRIES = {
-    SA: 'Saudi Arabia', AE: 'United Arab Emirates', KW: 'Kuwait', QA: 'Qatar', BH: 'Bahrain', OM: 'Oman',
-    AR: 'Argentina', AU: 'Australia', AT: 'Austria', BE: 'Belgium', BR: 'Brazil', CA: 'Canada', CL: 'Chile',
-    CN: 'China', CO: 'Colombia', CZ: 'Czechia', DK: 'Denmark', EG: 'Egypt', FI: 'Finland', FR: 'France',
-    DE: 'Germany', GR: 'Greece', HK: 'Hong Kong', HU: 'Hungary', IN: 'India', ID: 'Indonesia', IE: 'Ireland',
-    IL: 'Israel', IT: 'Italy', JP: 'Japan', JO: 'Jordan', KZ: 'Kazakhstan', MY: 'Malaysia', MX: 'Mexico',
-    MA: 'Morocco', NL: 'Netherlands', NZ: 'New Zealand', NO: 'Norway', PE: 'Peru', PH: 'Philippines',
-    PL: 'Poland', PT: 'Portugal', RO: 'Romania', SG: 'Singapore', ZA: 'South Africa', KR: 'South Korea',
-    ES: 'Spain', SE: 'Sweden', CH: 'Switzerland', TW: 'Taiwan', TH: 'Thailand', TR: 'Turkey', UA: 'Ukraine',
-    GB: 'United Kingdom', US: 'United States', UY: 'Uruguay', VN: 'Vietnam'
+    AL: 'Albania', DZ: 'Algeria', AR: 'Argentina', AM: 'Armenia', AU: 'Australia', AT: 'Austria', AZ: 'Azerbaijan', BH: 'Bahrain',
+    BD: 'Bangladesh', BY: 'Belarus', BE: 'Belgium', BZ: 'Belize', BT: 'Bhutan', BO: 'Bolivia', BA: 'Bosnia and Herzegovina',
+    BR: 'Brazil', BG: 'Bulgaria', CA: 'Canada', CL: 'Chile', CN: 'China', CO: 'Colombia', CR: 'Costa Rica', HR: 'Croatia', CY: 'Cyprus',
+    CZ: 'Czechia', DK: 'Denmark', DO: 'Dominican Republic', EC: 'Ecuador', EG: 'Egypt', SV: 'El Salvador', EE: 'Estonia', FI: 'Finland',
+    FR: 'France', GE: 'Georgia', DE: 'Germany', GR: 'Greece', GT: 'Guatemala', GY: 'Guyana', HN: 'Honduras', HK: 'Hong Kong',
+    HU: 'Hungary', IS: 'Iceland', IN: 'India', ID: 'Indonesia', IQ: 'Iraq', IE: 'Ireland', IL: 'Israel', IT: 'Italy', JP: 'Japan',
+    JO: 'Jordan', KZ: 'Kazakhstan', KE: 'Kenya', KW: 'Kuwait', KG: 'Kyrgyzstan', LV: 'Latvia', LB: 'Lebanon', LY: 'Libya',
+    LT: 'Lithuania', LU: 'Luxembourg', MY: 'Malaysia', MT: 'Malta', MX: 'Mexico', MD: 'Moldova', ME: 'Montenegro', MA: 'Morocco',
+    NP: 'Nepal', NL: 'Netherlands', NZ: 'New Zealand', NI: 'Nicaragua', NG: 'Nigeria', MK: 'North Macedonia', NO: 'Norway', OM: 'Oman',
+    PK: 'Pakistan', PS: 'Palestine', PA: 'Panama', PY: 'Paraguay', PE: 'Peru', PH: 'Philippines', PL: 'Poland', PT: 'Portugal',
+    QA: 'Qatar', RO: 'Romania', RU: 'Russia', SA: 'Saudi Arabia', RS: 'Serbia', SG: 'Singapore', SK: 'Slovakia', SI: 'Slovenia',
+    ZA: 'South Africa', KR: 'South Korea', ES: 'Spain', LK: 'Sri Lanka', SD: 'Sudan', SR: 'Suriname', SE: 'Sweden', CH: 'Switzerland',
+    TW: 'Taiwan', TJ: 'Tajikistan', TH: 'Thailand', TN: 'Tunisia', TR: 'Turkey', TM: 'Turkmenistan', UA: 'Ukraine',
+    AE: 'United Arab Emirates', GB: 'United Kingdom', US: 'United States', UY: 'Uruguay', UZ: 'Uzbekistan', VE: 'Venezuela',
+    VN: 'Vietnam', YE: 'Yemen'
   };
-  // Steam's price region for each country. Everything not listed pays in euros.
+  // Steam's price region for each country, from Valve's own list: partner.steamgames.com/doc/store/pricing/currencies
   const REGIONS = {
-    SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', BH: 'USD_MENA', OM: 'USD_MENA', EG: 'USD_MENA', JO: 'USD_MENA', MA: 'USD_MENA', TR: 'USD_MENA',
-    AR: 'USD_LATAM', AU: 'AUD', BR: 'BRL', CA: 'CAD', CL: 'CLP', CN: 'CNY', CO: 'COP', HK: 'HKD', IN: 'INR', ID: 'IDR', IL: 'ILS', JP: 'JPY',
-    KZ: 'KZT', MY: 'MYR', MX: 'MXN', NZ: 'NZD', NO: 'NOK', PE: 'PEN', PH: 'PHP', PL: 'PLN', SG: 'SGD', ZA: 'ZAR', KR: 'KRW', CH: 'CHF',
-    TW: 'TWD', TH: 'THB', UA: 'UAH', GB: 'GBP', US: 'USD', UY: 'UYU', VN: 'VND'
+    SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', AU: 'AUD', BR: 'BRL', CA: 'CAD', CL: 'CLP', CN: 'CNY', CO: 'COP', CR: 'CRC', HK: 'HKD', IN: 'INR',
+    ID: 'IDR', IL: 'ILS', JP: 'JPY', KZ: 'KZT', MY: 'MYR', MX: 'MXN', NZ: 'NZD', NO: 'NOK', PE: 'PEN', PH: 'PHP', PL: 'PLN', RU: 'RUB', SG: 'SGD',
+    ZA: 'ZAR', KR: 'KRW', CH: 'CHF', TW: 'TWD', TH: 'THB', UA: 'UAH', GB: 'GBP', US: 'USD', UY: 'UYU', VN: 'VND'
   };
-  const region = (country) => REGIONS[country] || 'EUR';
+  Object.entries({
+    USD_MENA: 'BH EG IQ JO LB OM PS TR YE DZ LY MA TN SD', USD_LATAM: 'BZ SV GT HN NI PA AR BO EC GY PY SR VE',
+    USD_CIS: 'AM AZ BY GE KG MD TJ TM UZ', USD_SASIA: 'BD BT NP PK LK'
+  }).forEach(([name, list]) => list.split(' ').forEach((c) => { REGIONS[c] = name; }));
+  // The rest of Europe pays in euros, and every other country in normal US dollars.
+  const EURO = 'AD AL AT AX BA BE BG CY CZ DE DK EE ES FI FO FR GR HR HU IE IS IT LI LT LU LV MC ME MK MT NL PT RO RS SE SI SK SM VA XK'.split(' ');
+  const region = (country) => REGIONS[country] || (EURO.includes(country) ? 'EUR' : 'USD');
+  // For a country Valve does not name, Steam's own price text has to agree before past prices are used.
+  const sameMoney = (country, text) => !!REGIONS[country] || String(text).includes('\u20ac') === (region(country) === 'EUR');
   const RANGES = [['6M', 183], ['1Y', 365.25], ['2Y', 730.5], ['3Y', 1095.75], ['All', 0]];
   const DEFAULTS = {
     enabled: true, country: 'auto', dateFormat: 'DMY', span: 'All', rows: 6, position: 'top',
@@ -94,7 +107,11 @@
     if (!m) return (n) => n.toFixed(2);
     const cents = /([.,])\d\d$/.exec(m[0]);
     const mark = cents ? cents[1] : '.';
-    return (n) => sample.slice(0, m.index) + n.toFixed(cents ? 2 : 0).replace('.', mark) + sample.slice(m.index + m[0].length);
+    const group = /\d([^\d])\d{3}(?!\d)/.exec(m[0]);
+    return (n) => {
+      const [whole, rest] = n.toFixed(cents ? 2 : 0).split('.');
+      return sample.slice(0, m.index) + (group ? whole.replace(/\B(?=(\d{3})+$)/g, group[1]) : whole) + (rest ? mark + rest : '') + sample.slice(m.index + m[0].length);
+    };
   }
 
   const dateWriter = (format) => (t) => {
@@ -747,7 +764,7 @@
 @container (min-width:960px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.4'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.5'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   let api;
   let settings = { ...DEFAULTS };
@@ -922,7 +939,8 @@
       const first = makeReport(key, item, null, seen, s, Date.now());
       if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, note: '' });
     }
-    const archive = await past;
+    let archive = await past;
+    if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
     if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
