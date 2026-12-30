@@ -96,6 +96,18 @@
     app_id: key.replace(/^app\//, ''), country, point: { t: Date.now(), currency: region(country), price: now.price, regular: now.regular, cut: now.cut, end: now.end, kind: now.kind }
   });
 
+  // Steam's sale dates, once a day from its public page for developers. No answer: the dates we already have stay.
+  const SALES_PAGE = 'https://partner.steamgames.com/doc/marketing/discounts/seasonalsales?l=english';
+  const loadSales = () => cached('sales', 1440, async () => {
+    try {
+      addSales(await call('sale_dates', { found: [] }));
+      const res = await Promise.race([api.fetchNoCors(SALES_PAGE, { method: 'GET' }), new Promise((done) => setTimeout(done, 10000, {}))]);
+      const found = res.success && (res.result.status || 200) === 200 ? readSales(res.result.body) : [];
+      if (found.length) addSales(await call('sale_dates', { found }));
+    } catch (e) { console.error('[Decky Price Tracker]', e); }
+    return true;
+  });
+
   // "early" gets a box without past prices when those are slow, so the price of today never waits for them.
   async function buildReport(key, s, early) {
     const slow = new Promise((done) => setTimeout(done, 2500, true));
@@ -112,6 +124,7 @@
       if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
     }
     let archive = await past;
+    await Promise.race([loadSales(), new Promise((done) => setTimeout(done, 1500))]);
     if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
     if (archive === undefined && report.note) report.top = 'Past prices did not load';
@@ -336,6 +349,7 @@
       h(DFL.PanelSection, { title: 'Where prices come from' },
         row(h('div', { style: { fontSize: 13, lineHeight: 1.45, color: '#c7d5e0' } },
           h('div', null, h('b', null, 'Past prices: '), 'Open-SteamDB, a free public archive. It started in late 2026, so older prices are often missing.'),
+          h('div', null, h('b', null, 'Big sale dates: '), 'Steam. The next sale of a game is only a guess.'),
           h('div', null, h('b', null, 'Price now: '), 'Steam.'),
           h('div', { style: { marginTop: 4, opacity: .75 } }, 'Open-SteamDB is not made by Valve, Steam or SteamDB.')), 'source')),
       h(DFL.PanelSection, null, page('info', 'About', true)));

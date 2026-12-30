@@ -53,6 +53,59 @@
     ['Spring Sale', '2027-03-18T17:00Z', '2027-03-25T17:00Z'], ['Summer Sale', '2027-06-24T17:00Z', '2027-07-08T17:00Z']
   ].map(([name, a, b]) => ({ name, start: Date.parse(a), end: Date.parse(b) }));
 
+  // Reads the big sale dates from the text of Steam's own page for developers. Anything odd is left out.
+  function readSales(html) {
+    const text = String(html).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/&[nm]dash;|[\u2013\u2014]/g, '-').replace(/\s+/g, ' ');
+    const day = '([A-Z][a-z]+ \\d{1,2},? \\d{4}|\\d{1,2} [A-Z][a-z]+,? \\d{4})';
+    const found = [];
+    for (const m of text.matchAll(new RegExp(`(Spring|Summer|Autumn|Winter) Sale \\d{4}[ |:]{1,5}${day} ?- ?${day}`, 'g'))) {
+      const [start, end] = [m[2], m[3]].map(saleHour);
+      if (start && end - start >= 3 * DAY && end - start <= 25 * DAY) found.push({ name: m[1] + ' Sale', start, end });
+    }
+    return found;
+  }
+
+  // Steam's sales start and end at 10 in the morning in Seattle, which is 17:00 or 18:00 UTC.
+  function saleHour(text) {
+    const base = Date.parse(text.replace(',', '') + ' 17:00 UTC');
+    if (!base) return 0;
+    const hour = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(base);
+    return +hour === 10 ? base : base + 36e5;
+  }
+
+  // New dates win over the built-in ones when Steam moves a sale.
+  function addSales(list) {
+    for (const x of list) {
+      if (!x || !(x.start > 0) || !(x.end > x.start) || !/^(Spring|Summer|Autumn|Winter) Sale$/.test(x.name)) continue;
+      const i = BIG_SALES.findIndex((b) => b.name === x.name && Math.abs(b.start - x.start) < 90 * DAY);
+      if (i < 0) BIG_SALES.push({ name: x.name, start: x.start, end: x.end });
+      else BIG_SALES[i] = { name: x.name, start: x.start, end: x.end };
+    }
+    BIG_SALES.sort((a, b) => a.start - b.start);
+    return BIG_SALES;
+  }
+
+  // A guess, never a promise: first the game's own rhythm, then what it did in Steam's big sales.
+  function guessNext(sales, first, time, tracked, date) {
+    const starts = [];
+    sales.forEach((x, i) => { if (!i || sales[i - 1].end !== x.p.t) starts.push(x.start || x.p.t); });
+    const next = BIG_SALES.find((x) => x.start > time);
+    const gaps = starts.slice(1).map((t, i) => t - starts[i]).slice(-6);
+    if (gaps.length >= 3) {
+      const middle = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
+      const steady = gaps.filter((g) => Math.abs(g - middle) <= middle * 0.3).length >= gaps.length * 0.7;
+      const at = starts[starts.length - 1] + middle;
+      if (steady && at > time + DAY && !(next && at > next.start - 7 * DAY)) return `maybe around ${date(at)}`;
+      if (steady && at <= time + DAY && time - at < middle / 2 && !sales[sales.length - 1].live) return 'maybe soon';
+    }
+    if (!next) return 'not enough prices to guess yet';
+    const past = BIG_SALES.filter((x) => x.start >= first && x.start + DAY < time);
+    const joined = past.filter((x) => sales.some((o) => (o.start || o.p.t) < x.end && (o.end || time) > x.start + DAY)).length;
+    if (joined >= 2 && joined >= past.length * 0.7) return `likely in the ${next.name}`;
+    if (tracked && past.length && joined < past.length * 0.5) return 'hard to say, it missed big sales before';
+    return `maybe in the ${next.name}`;
+  }
+
   // ---------- Prices to report (no network here, so it can be tested alone) ----------
   // One clean list: a new entry only when the price or the discount really changed.
   function mergePoints(archive, seen, now, time) {
@@ -225,6 +278,7 @@
     else if (now.cut && now.regular) facts.push(['Full price', money(now.regular)]);
     const next = BIG_SALES.find((x) => x.start > time);
     if (next) facts.push(['Next big sale', `${next.name}, ${date(next.start)}`]);
+    facts.push([live ? 'Sale after this (guess)' : 'Next sale (guess)', guessNext(sales, first, time, !!archive, date)]);
     const runs = sales.filter((x, i) => !i || sales[i - 1].end !== x.p.t).length;
     if (runs >= 3 && age > 180 * DAY) {
       const months = Math.max(1, Math.round(age / DAY / 30.4 / runs));
