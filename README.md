@@ -1,5 +1,9 @@
 # Decky Price Tracker
 
+See Steam's price history for your country, right on the store page of your Steam Deck. It is a free, open source plugin for [Decky Loader](https://decky.xyz).
+
+![The price box on the ASTRONEER store page, under the HowLongToBeat box](images/store-top.png)
+
 > ## ⚠️ This whole plugin is vibe coded
 > I would rather it wasn't. But I'm not a programmer, I'm a complete beginner, and I wanted to fix this problem, so I did what I could: I used AI. **An AI (Claude) wrote the plugin's code and this page.** The ideas and decisions are mine.
 >
@@ -7,60 +11,85 @@
 >
 > **If you're a real developer, please make this better.** Fix it, rewrite it, or build your own version from it. I'd be happy to see that.
 
+**Go to:** [Install](#how-to-install) · [What it does](#what-it-does) · [Settings](#settings) · [Where prices come from](#where-prices-come-from) · [Good to know](#good-to-know) · [Help out](#open-source-use-it-change-it-help)
+
 ## Why I made it
 The price plugin I used on my Steam Deck didn't show prices for my store region. I wanted Steam's own price history in my currency, so I tried to make it myself.
 
-**Early version.** So far it has only been used on my own Steam Deck. It is not in the Decky store.
+I love how SteamDB's price tracker looks, so I wanted this to look like it. It is not made by SteamDB and has no connection to them.
 
-A Decky Loader plugin for the Steam Deck. It shows Steam's own price history for your country on store pages: games, DLC, packages and bundles.
-
-![The price box on a store page, with today's price, the graph and past sales](images/price-box.png)
+It is still an early version. So far I have only tried it on my own Steam Deck, and it is not in the Decky store.
 
 ## How to install
-You need [Decky Loader](https://decky.xyz). In Decky's settings, turn on **Developer mode** first.
-
-**Easy way:** open the **Developer** tab, paste this into **Install Plugin from URL** and confirm:
+1. Install [Decky Loader](https://decky.xyz) if you don't have it.
+2. In Decky's settings, turn on **Developer mode**.
+3. Open the **Developer** tab, paste this into **Install Plugin from URL** and confirm:
 
 ```text
 https://github.com/Fadel2000gazal/decky-price-tracker/releases/latest/download/decky-price-tracker.zip
 ```
 
-**With [Decky Direct Updater](https://github.com/nukeador/deckyup):** press its search icon, type `Fadel2000gazal/decky-price-tracker` and choose **Install**.
+Do you use [Decky Direct Updater](https://github.com/nukeador/deckyup)? Press its search icon, type `Fadel2000gazal/decky-price-tracker` and choose **Install**.
 
-## How to update
-Decky Direct Updater finds new versions by itself and shows an **Update** button. Without it, install from the same address again. Your settings stay.
+### How to update
+Decky Direct Updater finds new versions by itself. Without it, install from the same address again. Your settings stay.
 
 **Coming from Price Check (0.4.2 or older)?** This is the same plugin with a new name. Uninstall Price Check in Decky first, then install this one.
 
-## What the box shows
-I love how SteamDB's price tracker looks, so I wanted this to look like it. It is not made by SteamDB and has no connection to them.
+## What it does
+It works on the store pages of games, DLC, packages and bundles.
 
-- Today's price, when the sale ends, the lowest saved price, the sale before this one and the next big Steam sale.
-- A graph you can zoom: pinch or use the buttons under it, and drag to move. Press or select a point with the controller or your finger to see the sale, price and dates.
-- A list of past sales with their names (like Winter Sale), dates and prices, other editions of the game, and buttons for the full history on SteamDB and the game's page on Open-SteamDB.
-- If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. The Steam keyboard opens by itself. Type your email the first time and press Enter to send. The plugin remembers it on your Deck and fills it in next time, so you only press Enter. After that, you can remove it in the plugin settings. Please ask only for games you really want.
+- **Today's price:** if it is a good one, when the sale ends, and the lowest price so far.
+- **Graph:** pinch or use the buttons to zoom, and drag to move. Pick a point to see the price and dates.
+- **Past sales:** their names (like Winter Sale), when they started and ended, and the price.
+- **Next sale:** the date of the next big Steam sale, and a guess for when this game goes on sale again.
+- **Other editions:** what the other versions of the game cost now.
+- **Buttons:** open the game on SteamDB, Open-SteamDB, IsThereAnyDeal, GG.deals or a website you choose.
+
+### Games without a price
+The box tells you why there is no price, and what you can do.
+
+| Page | What you see |
+| --- | --- |
+| Not out yet | The planned date if Steam has one, and a button to ask Open-SteamDB to track the game |
+| Demo | A button to the full game |
+| Free game | "Free on Steam" and your website buttons |
+| Not sold on its own in your country | A short note and your website buttons |
+
+Early Access games with a price get the normal box, with a small "Early Access" label.
+
+![The box on the page of a game that is not out yet, with the green request button](images/store-not-out.png)
+
+### Asking for a missing game
+Open-SteamDB doesn't track every game yet. When one is missing, press the green button. It opens their request form with the game filled in, and the Steam keyboard opens by itself. Type your email and press Enter to send.
+
+The plugin remembers your email on your Deck, so next time you only press Enter. You can remove it in the settings. Please ask only for games you really want.
 
 ## Settings
-| Top of the settings | Bottom of the settings | About page |
+| Top | Bottom | About page |
 | --- | --- | --- |
 | ![Settings for the country, dates and price box](images/settings-1.png) | ![Settings for the website buttons and the price source](images/settings-2.png) | ![About page with links](images/about.png) |
 
+You can change where the box goes, what it shows and which buttons it has. Here it is **Lower on the page**, with all four website buttons on:
+
+![The price box lower on the Slay the Spire 2 store page, with four website buttons](images/store-lower.png)
+
+*I blurred the parts of these screenshots that are about me and my friends.*
+
 ## Where prices come from
-- Price now: Steam.
-- Past prices of games, DLC and bundles: the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026 and gives the last few price changes, so the history is still short. The plugin keeps them on your Deck, so the history grows. Open-SteamDB is not made by Valve, Steam or SteamDB.
-- Dates of Steam's big sales: [Steam's own page for developers](https://partner.steamgames.com/doc/marketing/discounts/seasonalsales), checked once a day, so new dates come without a plugin update.
-- Predicted next sale: a guess, not a promise. It uses how often the game goes on sale and if it joined Steam's big sales. With few past prices, the guess is weak.
-- Packages, and anything Open-SteamDB does not follow: the price is saved each time you open the page.
+- **Today's price:** Steam.
+- **Past prices of games, DLC and bundles:** the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive by LOVAHE for non-commercial use. It started in late 2026, so the history is still short. The plugin keeps what it finds on your Deck, so it grows.
+- **Packages, and games Open-SteamDB doesn't track:** the plugin saves today's price each time you open the page.
+- **Dates of big Steam sales:** [Steam's own page for developers](https://partner.steamgames.com/doc/marketing/discounts/seasonalsales), checked once a day.
 
-Nothing is taken from SteamDB. Their rules do not allow it.
-
-## Website buttons
-Choose them in the plugin settings: SteamDB (on), Open-SteamDB (on), IsThereAnyDeal, GG.deals, or your own website. You choose which one is the main button. They only open the website.
+Nothing is taken from SteamDB. Their rules do not allow it, so the plugin only links to them. Open-SteamDB is a different project, not made by Valve, Steam or SteamDB.
 
 ## Good to know
-- "Not known" under Start means the sale was already on when the plugin first saw it. Under End, it means nobody opened the page around the time it ended. For big Steam sales, like the Winter Sale, it shows the day that sale started.
-- "All-time low" appears only when prices were saved since the release day.
-- Big sale names come from Valve's sale calendar. Names like "Weekend deal" or "Special deal" are worked out from the days a sale started and ended.
+- **Predicted next sale is a guess, not a promise.** It uses how often the game goes on sale and if it joined Steam's big sales. With few past prices, the guess is weak.
+- **The first visit to a game takes a little longer.** You see today's price first, then the past prices. After that, the saved prices show right away.
+- **"Not known" under Start** means the sale was already on when its first price was saved. Under End, it means nobody opened the page around the time it ended.
+- **"All-time low"** only shows when prices were saved since the release. If older prices may be missing, it says "Low since" and a date.
+- **"Weekend deal" and "Special deal"** are names the plugin works out from the dates. Big sales like the Winter Sale use Steam's own dates.
 
 ## Open source: use it, change it, help
 All of it is open source under the [MIT License](LICENSE). You don't need to ask me first. You can use it, copy it, change it and share it, but the past prices it shows come from Open-SteamDB, which allows non-commercial use only.
@@ -85,9 +114,8 @@ I vibe code a lot, but I'm trying to learn. I only post things that fix an incon
 
 GitHub shows my account on the files because they were uploaded from it.
 
-## Changing the code
+### Changing the code
 The parts are in `src`. Run `sh src/build.sh` to join them into `dist/index.js`.
-The code is vibe coded (written by AI) and under the MIT License.
 
 ## Support
 The plugin is free, and it stays free. If you like it, you can support me on [Ko-fi](https://ko-fi.com/P2X52DFJL5). It is optional and unlocks nothing.

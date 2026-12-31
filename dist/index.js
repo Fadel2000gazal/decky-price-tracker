@@ -207,12 +207,44 @@
     });
   }
 
+  // When a game comes out, as exact as Steam says it: a day, a month, a quarter or only a year.
+  function releaseText(release, date) {
+    const t = (release.steam_release_date || 0) * 1000, d = new Date(t), year = d.getUTCFullYear();
+    if (!t) return '';
+    const month = d.toLocaleString('en', { month: 'long', timeZone: 'UTC' });
+    const text = { date_full: date(t), date_month: `${month} ${year}`, date_quarter: `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${year}`, date_year: `${year}` }[release.coming_soon_display];
+    return text ? ` It is planned for ${text}.` : '';
+  }
+
+  // The box for everything without a price: games that are not out yet, demos, free games, and what Steam does not sell here.
+  function noPrice(key, item, best, s, page, missing) {
+    const place = COUNTRIES[s.country] || s.country;
+    if (item?.type === 1) {
+      const full = +item.related_items?.parent_appid;
+      return {
+        message: 'This is a free demo, so it has no price.', note: '',
+        links: full ? [{ name: 'full', text: 'See the full game', url: `https://store.steampowered.com/app/${full}/`, main: true }] : makeLinks(key, s, page)
+      };
+    }
+    const free = item?.is_free || (best && +best.final_price_in_cents === 0);
+    const soon = item?.release?.is_coming_soon;
+    // Before the release a game can already be asked for, so its history starts on the first day it has a price.
+    if (soon && !free && missing && !item.type) page = 'missing';
+    return {
+      message: soon ? (free ? 'This is not out yet. It will be free on Steam.' : 'This is not out yet, so Steam shows no price.') + releaseText(item.release, dateWriter(s.dateFormat))
+        : free ? 'Free on Steam.'
+        : item?.success === 1 && !best ? `Steam does not sell this on its own in ${place}.` : `Steam shows no price for this in ${place}.`,
+      note: page === 'missing' ? 'Open-SteamDB does not track this game yet.' : '',
+      links: makeLinks(key, s, page)
+    };
+  }
+
   function makeReport(key, item, archive, seen, s, time, missing) {
     const base = { key, position: s.position };
     const best = item && item.success === 1 ? item.best_purchase_option : null;
     if (!best || !(+best.final_price_in_cents > 0)) {
-      const place = COUNTRIES[s.country] || s.country;
-      return { ...base, message: item?.is_free || (best && +best.final_price_in_cents === 0) ? 'Free on Steam.' : `Steam shows no price for this in ${place}.` };
+      const page = archive ? 'found' : '';
+      return { ...base, ...noPrice(key, item, best, s, page, missing) };
     }
     const now = readOption(best);
     const points = mergePoints(key.startsWith('bundle/') ? bundlePoints(archive || [], now) : archive || [], seen, now, time);
@@ -228,7 +260,8 @@
 
     // "All-time" is only true when prices were saved since the release day.
     const released = (item.release?.steam_release_date || 0) * 1000;
-    const whole = released > 0 && first <= released + 2 * DAY;
+    // Prices from long before that day mean Early Access or an early pre-order, which can have older prices we never saw.
+    const whole = released > 0 && first <= released + 2 * DAY && first > released - 30 * DAY;
     const age = time - first;
     const since = date(first);
     const past = points.slice(0, -1);
@@ -324,6 +357,7 @@
         cells: [x.name, x.start ? date(x.start) : 'Not known', endText(x), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
+      early: !!item.release?.is_early_access,
       links: makeLinks(key, s, page),
       top: archive ? '' : 'No past prices yet',
       note: noteText(archive, page, since, whole)
@@ -372,7 +406,30 @@
     return 'shown';
   }
 
-  function drawBox(r, css, place) {
+  // Waits until Steam has finished building the page. Adding things earlier can make Steam redraw
+  // it, and that would throw away HowLongToBeat's box. Pictures and videos may still be loading: waiting
+  // for those took seconds. Steam's scripts leave a mark on the parts they finished, so this looks for that.
+  // Without a mark: 1.5 seconds after everything has loaded, as before.
+  async function settled() {
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const built = (e) => !!e && [e, e.firstElementChild].some((x) => x && Object.keys(x).some((k) => k.startsWith('__reactFiber')));
+    const start = performance.now();
+    let since = 0;
+    while (performance.now() - start < 9500) {
+      if (document.readyState !== 'loading') {
+        const bar = document.querySelector('#summaryBarTop, [data-featuretarget="summary-bar-top"]');
+        const ready = bar ? built(bar) : [...document.querySelectorAll('[data-featuretarget]')].some(built);
+        since = ready ? since || performance.now() : 0;
+        if (since && performance.now() - since >= 600) return true;
+        const loaded = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
+        if (loaded && performance.now() - loaded >= 1500) return true;
+      }
+      await wait(100);
+    }
+    return true;
+  }
+
+  function drawBox(r, css, place, settled) {
     const make = (tag, cls, text) => {
       const e = document.createElement(tag);
       if (cls) e.className = cls;
@@ -388,18 +445,10 @@
     style.textContent = css;
     const body = make('div', 'pc-in');
     box.append(style, body);
-    // Wait for the page to finish loading. Adding things earlier can make Steam redraw
-    // the page, and that would throw away HowLongToBeat's box.
-    const settled = async () => {
-      for (let i = 0; i < 32 && document.readyState !== 'complete'; i++) await new Promise((done) => setTimeout(done, 250));
-      const loaded = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
-      const left = 1500 - (performance.now() - loaded);
-      if (left > 0) await new Promise((done) => setTimeout(done, left));
-    };
     const show = async (tries) => {
-      const v = place(r.key, r.position, box, tries <= 0);
+      const v = place(r.key, r.position, box, tries <= 0 && !r.quick);
       if (v !== 'noplace' || tries <= 0) return v;
-      await new Promise((done) => setTimeout(done, 500));
+      await new Promise((done) => setTimeout(done, 200));
       return show(tries - 1);
     };
     const button = (cls, text, run) => {
@@ -410,12 +459,28 @@
     };
 
     const head = make('div', 'pc-head');
-    head.append(make('h2', '', 'Steam price history'));
+    const title = make('h2', '', 'Steam price history');
+    if (r.early) title.append(make('span', 'pc-early', 'Early Access'));
+    head.append(title);
     body.append(head);
+    const addLinks = (to) => {
+      const links = make('div', 'pc-links');
+      links.setAttribute('data-panel', '{"flow-children":"row"}');
+      r.links.forEach((l) => {
+        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
+        links.append(b);
+      });
+      to.append(links);
+    };
     if (r.message) {
-      box.setAttribute('data-panel', '{"focusable":true}');
-      body.append(make('p', 'pc-msg', r.message));
-      return settled().then(() => show(16));
+      box.setAttribute('data-panel', r.links?.length ? '{"type":"PanelGroup"}' : '{"focusable":true}');
+      body.append(make('p', 'pc-msg', r.note ? r.message + ' ' + r.note : r.message));
+      if (r.links?.length) {
+        const foot = make('div', 'pc-foot');
+        addLinks(foot);
+        body.append(foot);
+      }
+      return settled().then(() => show(r.quick ? 0 : 40));
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
 
@@ -652,18 +717,10 @@
       });
     }
     foot.append(other);
-    if (r.links.length) {
-      const links = make('div', 'pc-links');
-      links.setAttribute('data-panel', '{"flow-children":"row"}');
-      r.links.forEach((l) => {
-        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
-        links.append(b);
-      });
-      foot.append(links);
-    }
+    if (r.links.length) addLinks(foot);
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
-    return settled().then(() => show(16));
+    return settled().then(() => show(r.quick ? 0 : 40));
   }
 
   // Open-SteamDB's request form, opened with our button. Fills in what the user saved in the settings.
@@ -756,12 +813,13 @@
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
 #pricecheck-box .pc-top{margin:0 0 9px;padding:6px 10px;border-left:3px solid #e5b143;background:#0003;color:#fff;font-size:15px;font-weight:700;line-height:1.35}
+#pricecheck-box .pc-early{margin-left:10px;padding:2px 8px;border-radius:2px;background:#ffffff26;color:#fff;font-size:12px;font-weight:700;text-transform:none;white-space:nowrap}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:460px) and (max-width:1199.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
 @container (min-width:1200px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.6'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.9'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   const DONATE = 'https://ko-fi.com/P2X52DFJL5'; // the address of a donation page; the button only shows when there is one
   let api;
@@ -870,10 +928,13 @@
     return true;
   });
 
-  // "early" gets a box without past prices when those are slow, so the price of today never waits for them.
+  // "early" gets a box as soon as Steam's price is here: with the past prices saved on the Deck, or without
+  // any on a first visit. So the price of today never waits for the past ones.
   async function buildReport(key, s, early) {
-    const slow = new Promise((done) => setTimeout(done, 2500, true));
-    const past = archivePrices(key, s.country).catch((e) => { console.error('[Decky Price Tracker]', e); return undefined; });
+    const sales = loadSales();
+    let done = false;
+    const past = archivePrices(key, s.country).catch((e) => { console.error('[Decky Price Tracker]', e); return undefined; }).finally(() => { done = true; });
+    const saved = key.startsWith('sub/') ? [] : call('price_history', { name: `${region(s.country)}:${key}`, points: [] }).catch(() => []);
     const item = (await steamItems([key], s.country)).get(key);
     const best = item?.best_purchase_option;
     let seen = [];
@@ -881,16 +942,19 @@
       try { seen = (await record(key, s.country, readOption(best))).filter((p) => p.currency === region(s.country)); }
       catch (e) { console.error('[Decky Price Tracker]', e); }
     }
-    if (early && await Promise.race([past.then(() => false), slow])) {
-      const first = makeReport(key, item, null, seen, s, Date.now());
-      if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
+    const old = await saved;
+    const now = Date.now(); // the same for both boxes, so they only differ when the prices do
+    if (early && !done) {
+      const known = old.length && !(best && !sameMoney(s.country, best.formatted_final_price)) ? old : null;
+      const first = makeReport(key, item, known, seen, s, now);
+      early(first.message || known ? first : { ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
     }
     let archive = await past;
-    await Promise.race([loadSales(), new Promise((done) => setTimeout(done, 1500))]);
+    await Promise.race([sales, new Promise((next) => setTimeout(next, 300))]);
     if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
-    const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
-    if (archive === undefined && report.note) report.top = 'Past prices did not load';
-    if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
+    const report = makeReport(key, item, archive || null, seen, s, now, notFollowed.has(key));
+    if (archive === undefined && report.note && !report.message) report.top = 'Past prices did not load';
+    if (archive === undefined && report.note && !report.message) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
 
@@ -899,7 +963,7 @@
   const statusListeners = new Set();
   const setState = (text) => { if (text !== statusText) { statusText = text; statusListeners.forEach((f) => f(text)); } };
 
-  // Every second while the store is open, else every 2 seconds: find open store pages and make sure the box is on them.
+  // About twice a second while the store is open, else every 2 seconds: find open store pages and make sure the box is on them.
   // The Python part talks to the page, because newer browsers block that connection from here.
   // Steam does not always open its keyboard on other websites, so this asks the store's own browser to do it.
   function steamKeyboard(url, show) {
@@ -932,7 +996,7 @@
     const tabs = new Map(); // tab id -> { key, busy, retry }
     let running = true, timer = null, open = false;
     const evaluate = (id, code) => call('page_eval', { tab_id: id, code });
-    const draw = (id, report) => evaluate(id, `(${drawBox})(${JSON.stringify(report)},${JSON.stringify(CSS)},${placeBox})`);
+    const draw = (id, report) => evaluate(id, `(${drawBox})(${JSON.stringify(report)},${JSON.stringify(CSS)},${placeBox},${settled})`);
 
     const load = async (id, tab) => {
       const alive = () => running && tabs.get(id) === tab;
@@ -945,14 +1009,25 @@
           if (!/^[A-Z]{2}$/.test(s.country || '')) { setState('Could not read your country. Pick it below.'); tab.retry = Date.now() + 10000; return; }
         }
         let report;
-        try { report = await buildReport(tab.key, s, async (first) => { if (alive()) await draw(id, first); }); }
+        // The first box waits for the page, but never holds up the finished one.
+        let finished = false, shown = '', first = Promise.resolve();
+        const early = (r) => {
+          first = evaluate(id, `(${settled})()`).then(async () => {
+            if (finished || !alive()) return;
+            if (await draw(id, { ...r, quick: true }) === 'shown') shown = JSON.stringify(r);
+          }).catch(() => {});
+        };
+        try { report = await buildReport(tab.key, s, early); }
         catch (e) {
           console.error('[Decky Price Tracker]', e);
           report = { key: tab.key, position: s.position, message: 'Could not load prices. Trying again soon.' };
           tab.retry = Date.now() + 30000;
         }
+        finished = true;
+        await first;
         if (!alive()) return;
-        const v = await draw(id, report);
+        // Nothing new since the first box: leave it, so the controller stays where it is.
+        const v = shown === JSON.stringify(report) ? 'shown' : await draw(id, report);
         if (!alive() || report.message) { if (alive()) setState(report.message); return; }
         if (v === 'shown') {
           setState('Working. Box shown.');
@@ -1009,7 +1084,7 @@
         trackpad(false);
         setState('Cannot reach the store page: ' + String(e.message || e).slice(0, 120));
       }
-      if (running) timer = setTimeout(tick, open ? 1000 : 2000);
+      if (running) timer = setTimeout(tick, open ? 600 : 2000);
     };
     const REMOVE = "document.getElementById('pricecheck-box')?.remove()";
     const removeBoxes = () => {
@@ -1095,7 +1170,7 @@
         pick('country', 'Country', [['auto', 'Automatic'], ...Object.entries(COUNTRIES).sort((a, b) => a[1].localeCompare(b[1]))], 'The country of your Steam account.', true),
         pick('dateFormat', 'Dates', [['DMY', '31/12/2026'], ['MDY', '12/31/2026'], ['YMD', '2026-12-31']], undefined, true)),
       h(DFL.PanelSection, { title: 'Price box' },
-        pick('position', 'Position', [['top', 'Top of the page'], ['buy', 'Above the buy button']], 'The top is under the HowLongToBeat box, if you have that plugin.', true),
+        pick('position', 'Position', [['top', 'Top of the page'], ['buy', 'Lower on the page']], 'The top is under the HowLongToBeat box, if you have that plugin.', true),
         toggle('showGraph', 'Graph'),
         (s.showGraph || s.showList) && pick('span', 'Time shown first', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showList', 'Past sales'),

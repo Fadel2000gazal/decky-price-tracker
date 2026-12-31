@@ -32,7 +32,30 @@
     return 'shown';
   }
 
-  function drawBox(r, css, place) {
+  // Waits until Steam has finished building the page. Adding things earlier can make Steam redraw
+  // it, and that would throw away HowLongToBeat's box. Pictures and videos may still be loading: waiting
+  // for those took seconds. Steam's scripts leave a mark on the parts they finished, so this looks for that.
+  // Without a mark: 1.5 seconds after everything has loaded, as before.
+  async function settled() {
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const built = (e) => !!e && [e, e.firstElementChild].some((x) => x && Object.keys(x).some((k) => k.startsWith('__reactFiber')));
+    const start = performance.now();
+    let since = 0;
+    while (performance.now() - start < 9500) {
+      if (document.readyState !== 'loading') {
+        const bar = document.querySelector('#summaryBarTop, [data-featuretarget="summary-bar-top"]');
+        const ready = bar ? built(bar) : [...document.querySelectorAll('[data-featuretarget]')].some(built);
+        since = ready ? since || performance.now() : 0;
+        if (since && performance.now() - since >= 600) return true;
+        const loaded = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
+        if (loaded && performance.now() - loaded >= 1500) return true;
+      }
+      await wait(100);
+    }
+    return true;
+  }
+
+  function drawBox(r, css, place, settled) {
     const make = (tag, cls, text) => {
       const e = document.createElement(tag);
       if (cls) e.className = cls;
@@ -48,18 +71,10 @@
     style.textContent = css;
     const body = make('div', 'pc-in');
     box.append(style, body);
-    // Wait for the page to finish loading. Adding things earlier can make Steam redraw
-    // the page, and that would throw away HowLongToBeat's box.
-    const settled = async () => {
-      for (let i = 0; i < 32 && document.readyState !== 'complete'; i++) await new Promise((done) => setTimeout(done, 250));
-      const loaded = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
-      const left = 1500 - (performance.now() - loaded);
-      if (left > 0) await new Promise((done) => setTimeout(done, left));
-    };
     const show = async (tries) => {
-      const v = place(r.key, r.position, box, tries <= 0);
+      const v = place(r.key, r.position, box, tries <= 0 && !r.quick);
       if (v !== 'noplace' || tries <= 0) return v;
-      await new Promise((done) => setTimeout(done, 500));
+      await new Promise((done) => setTimeout(done, 200));
       return show(tries - 1);
     };
     const button = (cls, text, run) => {
@@ -70,12 +85,28 @@
     };
 
     const head = make('div', 'pc-head');
-    head.append(make('h2', '', 'Steam price history'));
+    const title = make('h2', '', 'Steam price history');
+    if (r.early) title.append(make('span', 'pc-early', 'Early Access'));
+    head.append(title);
     body.append(head);
+    const addLinks = (to) => {
+      const links = make('div', 'pc-links');
+      links.setAttribute('data-panel', '{"flow-children":"row"}');
+      r.links.forEach((l) => {
+        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
+        links.append(b);
+      });
+      to.append(links);
+    };
     if (r.message) {
-      box.setAttribute('data-panel', '{"focusable":true}');
-      body.append(make('p', 'pc-msg', r.message));
-      return settled().then(() => show(16));
+      box.setAttribute('data-panel', r.links?.length ? '{"type":"PanelGroup"}' : '{"focusable":true}');
+      body.append(make('p', 'pc-msg', r.note ? r.message + ' ' + r.note : r.message));
+      if (r.links?.length) {
+        const foot = make('div', 'pc-foot');
+        addLinks(foot);
+        body.append(foot);
+      }
+      return settled().then(() => show(r.quick ? 0 : 40));
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
 
@@ -312,18 +343,10 @@
       });
     }
     foot.append(other);
-    if (r.links.length) {
-      const links = make('div', 'pc-links');
-      links.setAttribute('data-panel', '{"flow-children":"row"}');
-      r.links.forEach((l) => {
-        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
-        links.append(b);
-      });
-      foot.append(links);
-    }
+    if (r.links.length) addLinks(foot);
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
-    return settled().then(() => show(16));
+    return settled().then(() => show(r.quick ? 0 : 40));
   }
 
   // Open-SteamDB's request form, opened with our button. Fills in what the user saved in the settings.
@@ -416,6 +439,7 @@
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
 #pricecheck-box .pc-top{margin:0 0 9px;padding:6px 10px;border-left:3px solid #e5b143;background:#0003;color:#fff;font-size:15px;font-weight:700;line-height:1.35}
+#pricecheck-box .pc-early{margin-left:10px;padding:2px 8px;border-radius:2px;background:#ffffff26;color:#fff;font-size:12px;font-weight:700;text-transform:none;white-space:nowrap}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:460px) and (max-width:1199.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
 @container (min-width:1200px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
