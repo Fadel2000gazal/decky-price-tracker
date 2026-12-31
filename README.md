@@ -14,6 +14,8 @@ The price plugin I used on my Steam Deck didn't show prices for my store region.
 
 A Decky Loader plugin for the Steam Deck. It shows Steam's own price history for your country on store pages: games, DLC, packages and bundles.
 
+![The price box on a store page, with today's price, the graph and past sales](images/price-box.png)
+
 ## How to install
 You need [Decky Loader](https://decky.xyz). In Decky's settings, turn on **Developer mode** first.
 
@@ -37,6 +39,11 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 - A graph you can zoom: pinch or use the buttons under it, and drag to move. Press or select a point with the controller or your finger to see the sale, price and dates.
 - A list of past sales with their names (like Winter Sale), dates and prices, other editions of the game, and buttons for the full history on SteamDB and the game's page on Open-SteamDB.
 - If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. The Steam keyboard opens by itself. Type your email the first time and press Enter to send. The plugin remembers it on your Deck and fills it in next time, so you only press Enter. After that, you can remove it in the plugin settings. Please ask only for games you really want.
+
+## Settings
+| Top of the settings | Bottom of the settings | About page |
+| --- | --- | --- |
+| ![Settings for the country, dates and price box](images/settings-1.png) | ![Settings for the website buttons and the price source](images/settings-2.png) | ![About page with links](images/about.png) |
 
 ## Where prices come from
 - Price now: Steam.
