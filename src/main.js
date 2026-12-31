@@ -1,5 +1,5 @@
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.8'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.9'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   const DONATE = 'https://ko-fi.com/P2X52DFJL5'; // the address of a donation page; the button only shows when there is one
   let api;
@@ -350,7 +350,7 @@
         pick('country', 'Country', [['auto', 'Automatic'], ...Object.entries(COUNTRIES).sort((a, b) => a[1].localeCompare(b[1]))], 'The country of your Steam account.', true),
         pick('dateFormat', 'Dates', [['DMY', '31/12/2026'], ['MDY', '12/31/2026'], ['YMD', '2026-12-31']], undefined, true)),
       h(DFL.PanelSection, { title: 'Price box' },
-        pick('position', 'Position', [['top', 'Top of the page'], ['buy', 'Above the buy button']], 'The top is under the HowLongToBeat box, if you have that plugin.', true),
+        pick('position', 'Position', [['top', 'Top of the page'], ['buy', 'Lower on the page']], 'The top is under the HowLongToBeat box, if you have that plugin.', true),
         toggle('showGraph', 'Graph'),
         (s.showGraph || s.showList) && pick('span', 'Time shown first', [['6M', '6 months'], ['1Y', '1 year'], ['2Y', '2 years'], ['3Y', '3 years'], ['All', 'All prices']]),
         toggle('showList', 'Past sales'),

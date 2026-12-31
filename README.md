@@ -41,14 +41,16 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 - If Open-SteamDB doesn't follow a game yet, a button opens its request form with the game filled in. The Steam keyboard opens by itself. Type your email the first time and press Enter to send. The plugin remembers it on your Deck and fills it in next time, so you only press Enter. After that, you can remove it in the plugin settings. Please ask only for games you really want.
 - Games without a price: the box says why. Games that are not out yet show the planned date and the same request button. A demo gets a button to the full game. Early Access games get the normal box with a small label.
 
+![The box for a game that is not out yet, with the green request button](images/not-out-yet.png)
+
 ## Settings
 | Top of the settings | Bottom of the settings | About page |
 | --- | --- | --- |
 | ![Settings for the country, dates and price box](images/settings-1.png) | ![Settings for the website buttons and the price source](images/settings-2.png) | ![About page with links](images/about.png) |
 
-You can also move the price box. With **Position** set to **Above the buy button**, it looks like this:
+You can also move the box and choose its buttons. Here **Position** is **Lower on the page**, and all the website buttons are on:
 
-![The price box in the narrow column above the buy button](images/position.png)
+![The price box lower on the page, with four website buttons](images/position.png)
 
 ## Where prices come from
 - Price now: Steam.
