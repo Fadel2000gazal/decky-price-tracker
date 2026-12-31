@@ -212,7 +212,16 @@
     const best = item && item.success === 1 ? item.best_purchase_option : null;
     if (!best || !(+best.final_price_in_cents > 0)) {
       const place = COUNTRIES[s.country] || s.country;
-      return { ...base, message: item?.is_free || (best && +best.final_price_in_cents === 0) ? 'Free on Steam.' : `Steam shows no price for this in ${place}.` };
+      const free = item?.is_free || (best && +best.final_price_in_cents === 0);
+      const soon = !free && item?.release?.is_coming_soon;
+      // A game without a price can still be asked for, so its history starts on the first day it has one. Free games have none.
+      const page = archive ? 'found' : missing && item && !item.type && !free ? 'missing' : '';
+      return {
+        ...base,
+        message: free ? 'Free on Steam.' : soon ? 'This is not out yet, so Steam shows no price.' : `Steam shows no price for this in ${place}.`,
+        note: page === 'missing' ? 'Open-SteamDB does not track this game yet.' : '',
+        links: makeLinks(key, s, page)
+      };
     }
     const now = readOption(best);
     const points = mergePoints(key.startsWith('bundle/') ? bundlePoints(archive || [], now) : archive || [], seen, now, time);
@@ -412,9 +421,23 @@
     const head = make('div', 'pc-head');
     head.append(make('h2', '', 'Steam price history'));
     body.append(head);
+    const addLinks = (to) => {
+      const links = make('div', 'pc-links');
+      links.setAttribute('data-panel', '{"flow-children":"row"}');
+      r.links.forEach((l) => {
+        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
+        links.append(b);
+      });
+      to.append(links);
+    };
     if (r.message) {
-      box.setAttribute('data-panel', '{"focusable":true}');
-      body.append(make('p', 'pc-msg', r.message));
+      box.setAttribute('data-panel', r.links?.length ? '{"type":"PanelGroup"}' : '{"focusable":true}');
+      body.append(make('p', 'pc-msg', r.note ? r.message + ' ' + r.note : r.message));
+      if (r.links?.length) {
+        const foot = make('div', 'pc-foot');
+        addLinks(foot);
+        body.append(foot);
+      }
       return settled().then(() => show(16));
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
@@ -652,15 +675,7 @@
       });
     }
     foot.append(other);
-    if (r.links.length) {
-      const links = make('div', 'pc-links');
-      links.setAttribute('data-panel', '{"flow-children":"row"}');
-      r.links.forEach((l) => {
-        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
-        links.append(b);
-      });
-      foot.append(links);
-    }
+    if (r.links.length) addLinks(foot);
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
     return settled().then(() => show(16));
@@ -761,7 +776,7 @@
 @container (min-width:1200px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}
 `;
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.6'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.7'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   const DONATE = 'https://ko-fi.com/P2X52DFJL5'; // the address of a donation page; the button only shows when there is one
   let api;
@@ -883,14 +898,14 @@
     }
     if (early && await Promise.race([past.then(() => false), slow])) {
       const first = makeReport(key, item, null, seen, s, Date.now());
-      if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
+      await early(first.message ? first : { ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
     }
     let archive = await past;
     await Promise.race([loadSales(), new Promise((done) => setTimeout(done, 1500))]);
     if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
-    if (archive === undefined && report.note) report.top = 'Past prices did not load';
-    if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
+    if (archive === undefined && report.note && !report.message) report.top = 'Past prices did not load';
+    if (archive === undefined && report.note && !report.message) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
 

@@ -72,9 +72,23 @@
     const head = make('div', 'pc-head');
     head.append(make('h2', '', 'Steam price history'));
     body.append(head);
+    const addLinks = (to) => {
+      const links = make('div', 'pc-links');
+      links.setAttribute('data-panel', '{"flow-children":"row"}');
+      r.links.forEach((l) => {
+        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
+        links.append(b);
+      });
+      to.append(links);
+    };
     if (r.message) {
-      box.setAttribute('data-panel', '{"focusable":true}');
-      body.append(make('p', 'pc-msg', r.message));
+      box.setAttribute('data-panel', r.links?.length ? '{"type":"PanelGroup"}' : '{"focusable":true}');
+      body.append(make('p', 'pc-msg', r.note ? r.message + ' ' + r.note : r.message));
+      if (r.links?.length) {
+        const foot = make('div', 'pc-foot');
+        addLinks(foot);
+        body.append(foot);
+      }
       return settled().then(() => show(16));
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
@@ -312,15 +326,7 @@
       });
     }
     foot.append(other);
-    if (r.links.length) {
-      const links = make('div', 'pc-links');
-      links.setAttribute('data-panel', '{"flow-children":"row"}');
-      r.links.forEach((l) => {
-        const b = button(l.ask ? 'pc-link pc-ask' : l.main ? 'pc-db' : 'pc-link', l.text, () => { location.href = l.url; });
-        links.append(b);
-      });
-      foot.append(links);
-    }
+    if (r.links.length) addLinks(foot);
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
     return settled().then(() => show(16));

@@ -1,5 +1,5 @@
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.6'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.7'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   const DONATE = 'https://ko-fi.com/P2X52DFJL5'; // the address of a donation page; the button only shows when there is one
   let api;
@@ -121,14 +121,14 @@
     }
     if (early && await Promise.race([past.then(() => false), slow])) {
       const first = makeReport(key, item, null, seen, s, Date.now());
-      if (!first.message) await early({ ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
+      await early(first.message ? first : { ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
     }
     let archive = await past;
     await Promise.race([loadSales(), new Promise((done) => setTimeout(done, 1500))]);
     if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
     const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
-    if (archive === undefined && report.note) report.top = 'Past prices did not load';
-    if (archive === undefined && report.note) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
+    if (archive === undefined && report.note && !report.message) report.top = 'Past prices did not load';
+    if (archive === undefined && report.note && !report.message) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
   }
 

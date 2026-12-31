@@ -209,7 +209,16 @@
     const best = item && item.success === 1 ? item.best_purchase_option : null;
     if (!best || !(+best.final_price_in_cents > 0)) {
       const place = COUNTRIES[s.country] || s.country;
-      return { ...base, message: item?.is_free || (best && +best.final_price_in_cents === 0) ? 'Free on Steam.' : `Steam shows no price for this in ${place}.` };
+      const free = item?.is_free || (best && +best.final_price_in_cents === 0);
+      const soon = !free && item?.release?.is_coming_soon;
+      // A game without a price can still be asked for, so its history starts on the first day it has one. Free games have none.
+      const page = archive ? 'found' : missing && item && !item.type && !free ? 'missing' : '';
+      return {
+        ...base,
+        message: free ? 'Free on Steam.' : soon ? 'This is not out yet, so Steam shows no price.' : `Steam shows no price for this in ${place}.`,
+        note: page === 'missing' ? 'Open-SteamDB does not track this game yet.' : '',
+        links: makeLinks(key, s, page)
+      };
     }
     const now = readOption(best);
     const points = mergePoints(key.startsWith('bundle/') ? bundlePoints(archive || [], now) : archive || [], seen, now, time);
