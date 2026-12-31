@@ -20,7 +20,7 @@ You need [Decky Loader](https://decky.xyz). In Decky's settings, turn on **Devel
 **Easy way:** open the **Developer** tab, paste this into **Install Plugin from URL** and confirm:
 
 ```text
-https://github.com/Fadel2000gazal/decky-price-tracker/releases/latest/download/DeckyPriceTracker.zip
+https://github.com/Fadel2000gazal/decky-price-tracker/releases/latest/download/decky-price-tracker.zip
 ```
 
 **With [Decky Direct Updater](https://github.com/nukeador/deckyup):** press its search icon, type `Fadel2000gazal/decky-price-tracker` and choose **Install**.
