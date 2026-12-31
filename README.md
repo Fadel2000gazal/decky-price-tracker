@@ -46,6 +46,10 @@ I love how SteamDB's price tracker looks, so I wanted this to look like it. It i
 | --- | --- | --- |
 | ![Settings for the country, dates and price box](images/settings-1.png) | ![Settings for the website buttons and the price source](images/settings-2.png) | ![About page with links](images/about.png) |
 
+You can also move the price box. With **Position** set to **Above the buy button**, it looks like this:
+
+![The price box in the narrow column above the buy button](images/position.png)
+
 ## Where prices come from
 - Price now: Steam.
 - Past prices of games, DLC and bundles: the API of [Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB), a free public archive for non-commercial use. It started in late 2026 and gives the last few price changes, so the history is still short. The plugin keeps them on your Deck, so the history grows. Open-SteamDB is not made by Valve, Steam or SteamDB.

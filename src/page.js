@@ -32,7 +32,30 @@
     return 'shown';
   }
 
-  function drawBox(r, css, place) {
+  // Waits until Steam has finished building the page. Adding things earlier can make Steam redraw
+  // it, and that would throw away HowLongToBeat's box. Pictures and videos may still be loading: waiting
+  // for those took seconds. Steam's scripts leave a mark on the parts they finished, so this looks for that.
+  // Without a mark: 1.5 seconds after everything has loaded, as before.
+  async function settled() {
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const built = (e) => !!e && [e, e.firstElementChild].some((x) => x && Object.keys(x).some((k) => k.startsWith('__reactFiber')));
+    const start = performance.now();
+    let since = 0;
+    while (performance.now() - start < 9500) {
+      if (document.readyState !== 'loading') {
+        const bar = document.querySelector('#summaryBarTop, [data-featuretarget="summary-bar-top"]');
+        const ready = bar ? built(bar) : [...document.querySelectorAll('[data-featuretarget]')].some(built);
+        since = ready ? since || performance.now() : 0;
+        if (since && performance.now() - since >= 600) return true;
+        const loaded = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
+        if (loaded && performance.now() - loaded >= 1500) return true;
+      }
+      await wait(100);
+    }
+    return true;
+  }
+
+  function drawBox(r, css, place, settled) {
     const make = (tag, cls, text) => {
       const e = document.createElement(tag);
       if (cls) e.className = cls;
@@ -48,18 +71,10 @@
     style.textContent = css;
     const body = make('div', 'pc-in');
     box.append(style, body);
-    // Wait for the page to finish loading. Adding things earlier can make Steam redraw
-    // the page, and that would throw away HowLongToBeat's box.
-    const settled = async () => {
-      for (let i = 0; i < 32 && document.readyState !== 'complete'; i++) await new Promise((done) => setTimeout(done, 250));
-      const loaded = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
-      const left = 1500 - (performance.now() - loaded);
-      if (left > 0) await new Promise((done) => setTimeout(done, left));
-    };
     const show = async (tries) => {
-      const v = place(r.key, r.position, box, tries <= 0);
+      const v = place(r.key, r.position, box, tries <= 0 && !r.quick);
       if (v !== 'noplace' || tries <= 0) return v;
-      await new Promise((done) => setTimeout(done, 500));
+      await new Promise((done) => setTimeout(done, 200));
       return show(tries - 1);
     };
     const button = (cls, text, run) => {
@@ -91,7 +106,7 @@
         addLinks(foot);
         body.append(foot);
       }
-      return settled().then(() => show(16));
+      return settled().then(() => show(r.quick ? 0 : 40));
     }
     box.setAttribute('data-panel', '{"type":"PanelGroup"}');
 
@@ -331,7 +346,7 @@
     if (r.links.length) addLinks(foot);
     body.append(foot);
     if (r.note) body.append(make('p', 'pc-note', r.note));
-    return settled().then(() => show(16));
+    return settled().then(() => show(r.quick ? 0 : 40));
   }
 
   // Open-SteamDB's request form, opened with our button. Fills in what the user saved in the settings.

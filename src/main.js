@@ -1,5 +1,5 @@
   // ---------- Where prices come from ----------
-  const VERSION = '0.4.7'; // the same as in package.json; build.sh checks it
+  const VERSION = '0.4.8'; // the same as in package.json; build.sh checks it
   const GITHUB = 'https://github.com/Fadel2000gazal/decky-price-tracker';
   const DONATE = 'https://ko-fi.com/P2X52DFJL5'; // the address of a donation page; the button only shows when there is one
   let api;
@@ -108,10 +108,13 @@
     return true;
   });
 
-  // "early" gets a box without past prices when those are slow, so the price of today never waits for them.
+  // "early" gets a box as soon as Steam's price is here: with the past prices saved on the Deck, or without
+  // any on a first visit. So the price of today never waits for the past ones.
   async function buildReport(key, s, early) {
-    const slow = new Promise((done) => setTimeout(done, 2500, true));
-    const past = archivePrices(key, s.country).catch((e) => { console.error('[Decky Price Tracker]', e); return undefined; });
+    const sales = loadSales();
+    let done = false;
+    const past = archivePrices(key, s.country).catch((e) => { console.error('[Decky Price Tracker]', e); return undefined; }).finally(() => { done = true; });
+    const saved = key.startsWith('sub/') ? [] : call('price_history', { name: `${region(s.country)}:${key}`, points: [] }).catch(() => []);
     const item = (await steamItems([key], s.country)).get(key);
     const best = item?.best_purchase_option;
     let seen = [];
@@ -119,14 +122,17 @@
       try { seen = (await record(key, s.country, readOption(best))).filter((p) => p.currency === region(s.country)); }
       catch (e) { console.error('[Decky Price Tracker]', e); }
     }
-    if (early && await Promise.race([past.then(() => false), slow])) {
-      const first = makeReport(key, item, null, seen, s, Date.now());
-      await early(first.message ? first : { ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
+    const old = await saved;
+    const now = Date.now(); // the same for both boxes, so they only differ when the prices do
+    if (early && !done) {
+      const known = old.length && !(best && !sameMoney(s.country, best.formatted_final_price)) ? old : null;
+      const first = makeReport(key, item, known, seen, s, now);
+      early(first.message || known ? first : { ...first, badge: { text: 'Loading past prices...', color: '#4d5b70' }, top: '', note: '' });
     }
     let archive = await past;
-    await Promise.race([loadSales(), new Promise((done) => setTimeout(done, 1500))]);
+    await Promise.race([sales, new Promise((next) => setTimeout(next, 300))]);
     if (archive && best && !sameMoney(s.country, best.formatted_final_price)) archive = null;
-    const report = makeReport(key, item, archive || null, seen, s, Date.now(), notFollowed.has(key));
+    const report = makeReport(key, item, archive || null, seen, s, now, notFollowed.has(key));
     if (archive === undefined && report.note && !report.message) report.top = 'Past prices did not load';
     if (archive === undefined && report.note && !report.message) report.note = 'Past prices from Open-SteamDB could not be loaded now. Only the prices this plugin saved are shown.';
     return report;
@@ -137,7 +143,7 @@
   const statusListeners = new Set();
   const setState = (text) => { if (text !== statusText) { statusText = text; statusListeners.forEach((f) => f(text)); } };
 
-  // Every second while the store is open, else every 2 seconds: find open store pages and make sure the box is on them.
+  // About twice a second while the store is open, else every 2 seconds: find open store pages and make sure the box is on them.
   // The Python part talks to the page, because newer browsers block that connection from here.
   // Steam does not always open its keyboard on other websites, so this asks the store's own browser to do it.
   function steamKeyboard(url, show) {
@@ -170,7 +176,7 @@
     const tabs = new Map(); // tab id -> { key, busy, retry }
     let running = true, timer = null, open = false;
     const evaluate = (id, code) => call('page_eval', { tab_id: id, code });
-    const draw = (id, report) => evaluate(id, `(${drawBox})(${JSON.stringify(report)},${JSON.stringify(CSS)},${placeBox})`);
+    const draw = (id, report) => evaluate(id, `(${drawBox})(${JSON.stringify(report)},${JSON.stringify(CSS)},${placeBox},${settled})`);
 
     const load = async (id, tab) => {
       const alive = () => running && tabs.get(id) === tab;
@@ -183,14 +189,25 @@
           if (!/^[A-Z]{2}$/.test(s.country || '')) { setState('Could not read your country. Pick it below.'); tab.retry = Date.now() + 10000; return; }
         }
         let report;
-        try { report = await buildReport(tab.key, s, async (first) => { if (alive()) await draw(id, first); }); }
+        // The first box waits for the page, but never holds up the finished one.
+        let finished = false, shown = '', first = Promise.resolve();
+        const early = (r) => {
+          first = evaluate(id, `(${settled})()`).then(async () => {
+            if (finished || !alive()) return;
+            if (await draw(id, { ...r, quick: true }) === 'shown') shown = JSON.stringify(r);
+          }).catch(() => {});
+        };
+        try { report = await buildReport(tab.key, s, early); }
         catch (e) {
           console.error('[Decky Price Tracker]', e);
           report = { key: tab.key, position: s.position, message: 'Could not load prices. Trying again soon.' };
           tab.retry = Date.now() + 30000;
         }
+        finished = true;
+        await first;
         if (!alive()) return;
-        const v = await draw(id, report);
+        // Nothing new since the first box: leave it, so the controller stays where it is.
+        const v = shown === JSON.stringify(report) ? 'shown' : await draw(id, report);
         if (!alive() || report.message) { if (alive()) setState(report.message); return; }
         if (v === 'shown') {
           setState('Working. Box shown.');
@@ -247,7 +264,7 @@
         trackpad(false);
         setState('Cannot reach the store page: ' + String(e.message || e).slice(0, 120));
       }
-      if (running) timer = setTimeout(tick, open ? 1000 : 2000);
+      if (running) timer = setTimeout(tick, open ? 600 : 2000);
     };
     const REMOVE = "document.getElementById('pricecheck-box')?.remove()";
     const removeBoxes = () => {
