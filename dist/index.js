@@ -207,21 +207,44 @@
     });
   }
 
+  // When a game comes out, as exact as Steam says it: a day, a month, a quarter or only a year.
+  function releaseText(release, date) {
+    const t = (release.steam_release_date || 0) * 1000, d = new Date(t), year = d.getUTCFullYear();
+    if (!t) return '';
+    const month = d.toLocaleString('en', { month: 'long', timeZone: 'UTC' });
+    const text = { date_full: date(t), date_month: `${month} ${year}`, date_quarter: `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${year}`, date_year: `${year}` }[release.coming_soon_display];
+    return text ? ` It is planned for ${text}.` : '';
+  }
+
+  // The box for everything without a price: games that are not out yet, demos, free games, and what Steam does not sell here.
+  function noPrice(key, item, best, s, page, missing) {
+    const place = COUNTRIES[s.country] || s.country;
+    if (item?.type === 1) {
+      const full = +item.related_items?.parent_appid;
+      return {
+        message: 'This is a free demo, so it has no price.', note: '',
+        links: full ? [{ name: 'full', text: 'See the full game', url: `https://store.steampowered.com/app/${full}/`, main: true }] : makeLinks(key, s, page)
+      };
+    }
+    const free = item?.is_free || (best && +best.final_price_in_cents === 0);
+    const soon = item?.release?.is_coming_soon;
+    // Before the release a game can already be asked for, so its history starts on the first day it has a price.
+    if (soon && !free && missing && !item.type) page = 'missing';
+    return {
+      message: soon ? (free ? 'This is not out yet. It will be free on Steam.' : 'This is not out yet, so Steam shows no price.') + releaseText(item.release, dateWriter(s.dateFormat))
+        : free ? 'Free on Steam.'
+        : item?.success === 1 && !best ? `Steam does not sell this on its own in ${place}.` : `Steam shows no price for this in ${place}.`,
+      note: page === 'missing' ? 'Open-SteamDB does not track this game yet.' : '',
+      links: makeLinks(key, s, page)
+    };
+  }
+
   function makeReport(key, item, archive, seen, s, time, missing) {
     const base = { key, position: s.position };
     const best = item && item.success === 1 ? item.best_purchase_option : null;
     if (!best || !(+best.final_price_in_cents > 0)) {
-      const place = COUNTRIES[s.country] || s.country;
-      const free = item?.is_free || (best && +best.final_price_in_cents === 0);
-      const soon = !free && item?.release?.is_coming_soon;
-      // A game without a price can still be asked for, so its history starts on the first day it has one. Free games have none.
-      const page = archive ? 'found' : missing && item && !item.type && !free ? 'missing' : '';
-      return {
-        ...base,
-        message: free ? 'Free on Steam.' : soon ? 'This is not out yet, so Steam shows no price.' : `Steam shows no price for this in ${place}.`,
-        note: page === 'missing' ? 'Open-SteamDB does not track this game yet.' : '',
-        links: makeLinks(key, s, page)
-      };
+      const page = archive ? 'found' : '';
+      return { ...base, ...noPrice(key, item, best, s, page, missing) };
     }
     const now = readOption(best);
     const points = mergePoints(key.startsWith('bundle/') ? bundlePoints(archive || [], now) : archive || [], seen, now, time);
@@ -237,7 +260,8 @@
 
     // "All-time" is only true when prices were saved since the release day.
     const released = (item.release?.steam_release_date || 0) * 1000;
-    const whole = released > 0 && first <= released + 2 * DAY;
+    // Prices from long before that day mean Early Access or an early pre-order, which can have older prices we never saw.
+    const whole = released > 0 && first <= released + 2 * DAY && first > released - 30 * DAY;
     const age = time - first;
     const since = date(first);
     const past = points.slice(0, -1);
@@ -333,6 +357,7 @@
         cells: [x.name, x.start ? date(x.start) : 'Not known', endText(x), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
+      early: !!item.release?.is_early_access,
       links: makeLinks(key, s, page),
       top: archive ? '' : 'No past prices yet',
       note: noteText(archive, page, since, whole)
@@ -419,7 +444,9 @@
     };
 
     const head = make('div', 'pc-head');
-    head.append(make('h2', '', 'Steam price history'));
+    const title = make('h2', '', 'Steam price history');
+    if (r.early) title.append(make('span', 'pc-early', 'Early Access'));
+    head.append(title);
     body.append(head);
     const addLinks = (to) => {
       const links = make('div', 'pc-links');
@@ -771,6 +798,7 @@
 #pricecheck-box button.pc-ask.pc-ask:is(:hover,:focus-visible,.gpfocus){background:linear-gradient(to right,#8ed629,#6aa621)}
 #pricecheck-box [hidden]{display:none!important}
 #pricecheck-box .pc-top{margin:0 0 9px;padding:6px 10px;border-left:3px solid #e5b143;background:#0003;color:#fff;font-size:15px;font-weight:700;line-height:1.35}
+#pricecheck-box .pc-early{margin-left:10px;padding:2px 8px;border-radius:2px;background:#ffffff26;color:#fff;font-size:12px;font-weight:700;text-transform:none;white-space:nowrap}
 #pricecheck-box .pc-note{margin-top:10px;color:#dfe6ee;font-size:14px;line-height:1.45}
 @container (min-width:460px) and (max-width:1199.9px){#pricecheck-box .pc-left{max-width:none;display:grid;grid-template-columns:auto minmax(0,auto);grid-template-rows:auto 1fr;justify-content:space-between;justify-items:start;gap:0 24px}#pricecheck-box .pc-left dl{grid-column:2;grid-row:1/3}}
 @container (min-width:1200px){#pricecheck-box .pc-main{grid-template-columns:auto minmax(0,1.15fr) minmax(0,1fr)}#pricecheck-box .pc-main:not(:has(>:nth-child(3))){grid-template-columns:auto minmax(0,1fr)}#pricecheck-box .pc-graph{height:190px}#pricecheck-box .pc-sales{grid-column:auto}#pricecheck-box .pc-links{flex:0 1 auto}}

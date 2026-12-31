@@ -204,21 +204,44 @@
     });
   }
 
+  // When a game comes out, as exact as Steam says it: a day, a month, a quarter or only a year.
+  function releaseText(release, date) {
+    const t = (release.steam_release_date || 0) * 1000, d = new Date(t), year = d.getUTCFullYear();
+    if (!t) return '';
+    const month = d.toLocaleString('en', { month: 'long', timeZone: 'UTC' });
+    const text = { date_full: date(t), date_month: `${month} ${year}`, date_quarter: `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${year}`, date_year: `${year}` }[release.coming_soon_display];
+    return text ? ` It is planned for ${text}.` : '';
+  }
+
+  // The box for everything without a price: games that are not out yet, demos, free games, and what Steam does not sell here.
+  function noPrice(key, item, best, s, page, missing) {
+    const place = COUNTRIES[s.country] || s.country;
+    if (item?.type === 1) {
+      const full = +item.related_items?.parent_appid;
+      return {
+        message: 'This is a free demo, so it has no price.', note: '',
+        links: full ? [{ name: 'full', text: 'See the full game', url: `https://store.steampowered.com/app/${full}/`, main: true }] : makeLinks(key, s, page)
+      };
+    }
+    const free = item?.is_free || (best && +best.final_price_in_cents === 0);
+    const soon = item?.release?.is_coming_soon;
+    // Before the release a game can already be asked for, so its history starts on the first day it has a price.
+    if (soon && !free && missing && !item.type) page = 'missing';
+    return {
+      message: soon ? (free ? 'This is not out yet. It will be free on Steam.' : 'This is not out yet, so Steam shows no price.') + releaseText(item.release, dateWriter(s.dateFormat))
+        : free ? 'Free on Steam.'
+        : item?.success === 1 && !best ? `Steam does not sell this on its own in ${place}.` : `Steam shows no price for this in ${place}.`,
+      note: page === 'missing' ? 'Open-SteamDB does not track this game yet.' : '',
+      links: makeLinks(key, s, page)
+    };
+  }
+
   function makeReport(key, item, archive, seen, s, time, missing) {
     const base = { key, position: s.position };
     const best = item && item.success === 1 ? item.best_purchase_option : null;
     if (!best || !(+best.final_price_in_cents > 0)) {
-      const place = COUNTRIES[s.country] || s.country;
-      const free = item?.is_free || (best && +best.final_price_in_cents === 0);
-      const soon = !free && item?.release?.is_coming_soon;
-      // A game without a price can still be asked for, so its history starts on the first day it has one. Free games have none.
-      const page = archive ? 'found' : missing && item && !item.type && !free ? 'missing' : '';
-      return {
-        ...base,
-        message: free ? 'Free on Steam.' : soon ? 'This is not out yet, so Steam shows no price.' : `Steam shows no price for this in ${place}.`,
-        note: page === 'missing' ? 'Open-SteamDB does not track this game yet.' : '',
-        links: makeLinks(key, s, page)
-      };
+      const page = archive ? 'found' : '';
+      return { ...base, ...noPrice(key, item, best, s, page, missing) };
     }
     const now = readOption(best);
     const points = mergePoints(key.startsWith('bundle/') ? bundlePoints(archive || [], now) : archive || [], seen, now, time);
@@ -234,7 +257,8 @@
 
     // "All-time" is only true when prices were saved since the release day.
     const released = (item.release?.steam_release_date || 0) * 1000;
-    const whole = released > 0 && first <= released + 2 * DAY;
+    // Prices from long before that day mean Early Access or an early pre-order, which can have older prices we never saw.
+    const whole = released > 0 && first <= released + 2 * DAY && first > released - 30 * DAY;
     const age = time - first;
     const since = date(first);
     const past = points.slice(0, -1);
@@ -330,6 +354,7 @@
         cells: [x.name, x.start ? date(x.start) : 'Not known', endText(x), withCut(x.p)]
       })),
       tabs: RANGES.map(([name, days]) => ({ name, from: days ? time - days * DAY : 0, ready: !days || days * DAY < age })),
+      early: !!item.release?.is_early_access,
       links: makeLinks(key, s, page),
       top: archive ? '' : 'No past prices yet',
       note: noteText(archive, page, since, whole)
